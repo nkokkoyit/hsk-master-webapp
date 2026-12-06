@@ -808,6 +808,14 @@ def export_user_data(user_id: str) -> dict[str, Any]:
             """,
             (user_id,),
         ).fetchall()
+        exam_rows = conn.execute(
+            """
+            SELECT id AS session_id, hsk_level, status, started_at, submitted_at,
+                   score_total, passed, breakdown_json
+            FROM exam_sessions WHERE user_id = ? ORDER BY started_at DESC
+            """,
+            (user_id,),
+        ).fetchall()
 
     profile = format_user_profile(user_row)
     profile_export = {
@@ -819,6 +827,20 @@ def export_user_data(user_id: str) -> dict[str, Any]:
         "created_at": profile["created_at"],
     }
 
+    exam_history_export = [
+        {
+            "session_id": r["session_id"],
+            "hsk_level": int(r["hsk_level"]),
+            "status": r["status"],
+            "started_at": r["started_at"],
+            "submitted_at": r["submitted_at"],
+            "score_total": int(r["score_total"]) if r["score_total"] is not None else None,
+            "passed": bool(r["passed"]) if r["passed"] is not None else None,
+            "skill_breakdown_pct": json.loads(r["breakdown_json"]) if r["breakdown_json"] else None,
+        }
+        for r in exam_rows
+    ]
+
     return {
         "exported_at": utc_now_iso(),
         "schema_version": "1.0",
@@ -826,6 +848,7 @@ def export_user_data(user_id: str) -> dict[str, Any]:
         "srs_cards": [dict(r) for r in srs_rows],
         "notes": [dict(r) for r in note_rows],
         "quiz_history": [dict(r) for r in quiz_rows],
+        "exam_history": exam_history_export,
         "pii_audit": [dict(r) for r in audit_rows],
     }
 

@@ -363,6 +363,19 @@ class MockExamEngine:
                     user_id,
                 ),
             )
+            unique_weak_ids = list(dict.fromkeys(weak_vocab_ids))
+            recommended_srs_items = [
+                {
+                    "vocab_id": vid,
+                    "hanzi": VOCAB_BY_ID[vid]["hanzi"],
+                    "pinyin": VOCAB_BY_ID[vid]["pinyin"],
+                    "meaning_vi": VOCAB_BY_ID[vid]["meaning_vi"],
+                    "hsk_level": VOCAB_BY_ID[vid]["hsk_level"],
+                }
+                for vid in unique_weak_ids
+                if vid in VOCAB_BY_ID
+            ]
+
             return {
                 "session_id": session_id,
                 "status": "SUBMITTED",
@@ -370,6 +383,42 @@ class MockExamEngine:
                 "passed": passed,
                 "skill_breakdown_pct": breakdown,
                 "weak_skills": weak_skills,
-                "recommended_srs_vocab_ids": weak_vocab_ids,
+                "recommended_srs_vocab_ids": unique_weak_ids,
+                "recommended_srs_items": recommended_srs_items,
                 "sanitized_answers": answers,
             }
+
+    def list_user_exam_history(self, *, user_id: str, limit: int = 20) -> list[dict[str, Any]]:
+        """Return Mock Exam sessions strictly scoped to user_id (zero IDOR, newest first)."""
+        bounded = max(1, min(int(limit), 50))
+        with self._connect() as conn:
+            rows = conn.execute(
+                """
+                SELECT id, hsk_level, status, started_at, deadline_at, submitted_at,
+                       score_total, passed, breakdown_json
+                FROM exam_sessions
+                WHERE user_id = ?
+                ORDER BY started_at DESC
+                LIMIT ?
+                """,
+                (user_id, bounded),
+            ).fetchall()
+
+        history: list[dict[str, Any]] = []
+        for row in rows:
+            raw_breakdown = row["breakdown_json"]
+            breakdown = json.loads(raw_breakdown) if raw_breakdown else None
+            history.append(
+                {
+                    "session_id": row["id"],
+                    "hsk_level": int(row["hsk_level"]),
+                    "status": row["status"],
+                    "started_at": row["started_at"],
+                    "deadline_at": row["deadline_at"],
+                    "submitted_at": row["submitted_at"],
+                    "score_total": int(row["score_total"]) if row["score_total"] is not None else None,
+                    "passed": bool(row["passed"]) if row["passed"] is not None else None,
+                    "skill_breakdown_pct": breakdown,
+                }
+            )
+        return history
