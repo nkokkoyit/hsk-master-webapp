@@ -1,4 +1,4 @@
-name: HSK Master CI & ADLC Quality Gate
+name: HSK Master CI & ADLC 2.2 Quality Gate
 
 on:
   push:
@@ -18,17 +18,30 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install dependencies
+      - name: Set up Node.js 22 (Frontend JS Syntax Gate)
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install dependencies & SAST tools
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements.txt pytest httpx ruff
+          pip install -r requirements.txt pytest httpx ruff bandit
 
-      - name: Lint with Ruff
-        run: ruff check src tests
+      - name: Gate 1 — Static Lint (Ruff)
+        run: ruff check src tests scripts
 
-      - name: Run 0-Token Curriculum Content Audit
+      - name: Gate 2 — Security SAST (Bandit Medium/High = 0)
+        run: bandit -r src -ll
+
+      - name: Gate 3 — 0-Token Curriculum Content Audit
         run: |
           python -c "from src.server.exam_engine import validate_hsk_curriculum_dataset; r = validate_hsk_curriculum_dataset(); print(r); assert r['valid'] and r['hard_errors_count'] == 0 and r['pinyin_mismatches_count'] == 0"
 
-      - name: Run full Pytest suite
+      - name: Gate 4 — 0-Token Backend/OpenAPI/Frontend Contract Parity & JS Syntax
+        run: |
+          node --check src/web/app.js
+          python scripts/check_contract_parity.py
+
+      - name: Gate 5 — Full Pytest Suite (Acceptance + Exam + v1.2 Prod Hardening)
         run: pytest -v

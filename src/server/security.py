@@ -147,3 +147,40 @@ def validate_phone(phone: str | None) -> str | None:
     if len(digits) < 7 or len(digits) > 15:
         raise ValueError("Phone number must contain between 7 and 15 digits")
     return cleaned
+
+
+class SlidingWindowRateLimiter:
+    """Thread-safe in-memory sliding-window rate limiter for auth & sensitive PII endpoints."""
+
+    def __init__(self) -> None:
+        from collections import deque
+        from threading import Lock
+
+        self._lock = Lock()
+        self._buckets: dict[str, deque[float]] = {}
+        self._deque_cls = deque
+
+    def check(self, key: str, *, limit: int, window_sec: float, now: float | None = None) -> tuple[bool, int]:
+        """Return (allowed, retry_after_sec). Evicts timestamps outside the rolling window."""
+        import math
+        import time
+
+        ts = time.monotonic() if now is None else now
+        cutoff = ts - window_sec
+        with self._lock:
+            bucket = self._buckets.get(key)
+            if bucket is None:
+                bucket = self._deque_cls()
+                self._buckets[key] = bucket
+            while bucket and bucket[0] <= cutoff:
+                bucket.popleft()
+            if len(bucket) >= limit:
+                retry_after = max(1, math.ceil(window_sec - (ts - bucket[0])))
+                return False, retry_after
+            bucket.append(ts)
+            return True, 0
+
+    def reset(self) -> None:
+        """Clear all rate-limit buckets (used by automated test suites)."""
+        with self._lock:
+            self._buckets.clear()

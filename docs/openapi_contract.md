@@ -561,6 +561,60 @@ Given current `(repetitions, interval_days, ease_factor)` (defaults for newly en
 
 ---
 
+### 2.9 Session Revocation, Mock Exam Engine & 0-Token Validator (Endpoints 20–24 — ADLC 2.1.1 / 2.2)
+
+#### `POST /api/auth/logout-all`
+- **Auth**: Bearer Token Required
+- **Behavior**: Immediately revokes ALL active sessions belonging to the authenticated user across all devices. Subsequent calls using any previously issued Bearer token return `401 Unauthorized`.
+- **Response `200 OK`**:
+  ```json
+  {
+    "revoked": true,
+    "revoked_sessions": 2
+  }
+  ```
+
+#### `GET /api/curriculum/validate`
+- **Auth**: Public
+- **Behavior**: Runs deterministic 0-token anti-hallucination audit across all HSK 1–6 vocabulary (`60` items) and quizzes (`30` items), checking Unicode NFC Pinyin normalization, `to_tone_marks()` parity, duplicate IDs, and foreign-key integrity.
+- **Response `200 OK`**:
+  ```json
+  {
+    "vocab_checked": 60,
+    "quiz_checked": 30,
+    "hard_errors_count": 0,
+    "hard_errors": [],
+    "pinyin_mismatches_count": 0,
+    "pinyin_mismatches": [],
+    "valid": true
+  }
+  ```
+
+#### `POST /api/exam/start`
+- **Auth**: Bearer Token Required
+- **Request Body**: `{ "hsk_level": 4, "duration_sec": 2400 }` (`hsk_level` in `1..6`, `duration_sec` in `60..7200`).
+- **Behavior**: Creates a timed HSK Mock Exam session with server-authoritative `deadline_at` (Listening 100 pts, Reading 120 pts, Writing 80 pts) and strips `answer_index` before returning questions.
+- **Response `201 Created`**: `{ "session_id": "exam_...", "hsk_level": 4, "status": "IN_PROGRESS", "started_at": "...", "deadline_at": "...", "questions": [...] }`
+
+#### `POST /api/exam/{session_id}/checkpoint`
+- **Auth**: Bearer Token Required (strict zero-IDOR ownership check)
+- **Request Body**: `{ "checkpoint_seq": 1, "answers": { "L1-quiz-hsk4-01": 1 } }`
+- **Behavior**: Move-37 idempotent batch checkpoint save. Rejects stale/duplicate `checkpoint_seq <= last_checkpoint_seq` cleanly (`idempotent_skip: true`), sanitizes free-text writing answers per `GOTCHA-XSS-CV`, and rejects saves past server `deadline_at` (`EXAM_DEADLINE_EXPIRED`).
+- **Response `200 OK`**: `{ "session_id": "exam_...", "applied": true, "idempotent_skip": false, "last_checkpoint_seq": 1, "saved_answers_count": 1 }`
+
+#### `POST /api/exam/{session_id}/submit`
+- **Auth**: Bearer Token Required (strict zero-IDOR ownership check)
+- **Request Body**: `{ "answers": { ... } }` (optional final answers merge)
+- **Behavior**: Enforces server `deadline_at + 5s` network grace (anti-cheat), grades Listening/Reading/Writing on standard HSK 300-point scale (`>= 180` pass), computes 3-skill breakdown percentages, and returns `recommended_srs_vocab_ids` for missed items.
+- **Response `200 OK`**: `{ "session_id": "exam_...", "status": "SUBMITTED", "score_total": 260, "passed": true, "skill_breakdown_pct": {...}, "weak_skills": [], "recommended_srs_vocab_ids": [...] }`
+
+### 2.10 Production Security Hardening (ADLC 2.2)
+- **Rate Limiting (`HTTP 429 RATE_LIMITED` + `Retry-After`)**: Sliding-window per-client throttling enforced on `POST /api/auth/login`, `POST /api/auth/register`, and `POST /api/privacy/reveal-phone`.
+- **Session TTL**: Sessions default to **24 hours** (`HSK_SESSION_TTL_HOURS=24`); expired tokens return `401 SESSION_EXPIRED`.
+- **Defensive Headers**: `Strict-Transport-Security`, `Permissions-Policy`, `Content-Security-Policy`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`.
+
+---
+
 ## 3. Architecture Decision Record: Pronunciation Audio Strategy
 
 - **Topic**: Chinese Pronunciation Audio Delivery (HSK 1–6 Flashcards & Vocabulary)
