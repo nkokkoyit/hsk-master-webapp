@@ -1078,6 +1078,23 @@ async def exam_submit(session_id: str, request: Request, user: CurrentUserDep) -
         raise APIError(400, str(exc), str(exc)) from exc
 
 
+@app.get("/api/exam/history")
+async def exam_history(
+    user: CurrentUserDep,
+    limit: str | None = None,
+) -> dict[str, Any]:
+    parsed_limit = 20
+    if limit is not None and limit != "":
+        try:
+            parsed_limit = int(limit)
+        except ValueError as exc:
+            raise APIError(400, "limit must be an integer between 1 and 50", "VALIDATION_ERROR") from exc
+        if not (1 <= parsed_limit <= 50):
+            raise APIError(400, "limit must be between 1 and 50", "VALIDATION_ERROR")
+    items = _get_exam_engine().list_user_exam_history(user_id=user["id"], limit=parsed_limit)
+    return {"total": len(items), "items": items}
+
+
 # ---------------------------------------------------------------------------
 # Static Frontend Serving (graceful when src/web is empty or populated)
 # ---------------------------------------------------------------------------

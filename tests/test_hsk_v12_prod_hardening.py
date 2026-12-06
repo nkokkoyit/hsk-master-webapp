@@ -137,7 +137,8 @@ def test_session_24h_ttl_expiry_and_logout_all_devices(isolated_client: TestClie
 def test_adlc_22_zero_token_contract_to_ui_parity_and_zero_xss():
     result = run_parity_check()
     assert result["passed"] is True, f"Contract/UI parity drift detected: {result}"
-    assert result["backend_routes_count"] == 24
+    assert result["backend_routes_count"] >= 24
+    assert result["documented_routes_count"] == result["backend_routes_count"]
     assert result["missing_in_openapi"] == []
     assert result["missing_in_frontend"] == []
     assert result["orphan_frontend_calls"] == []

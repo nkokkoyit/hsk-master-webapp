@@ -12,10 +12,12 @@ Track every ADLC upgrade by comparing Git tags (`git diff <old-tag>..<new-tag> -
 | `v1.1.0-adlc-2.1.1-pilot` | **ADLC 2.1.1** | Timed Mock Exam Engine (300-pt scale), Move-37 idempotent checkpoint, anti-cheat deadline, zero-IDOR, 0-token curriculum validator | 23 (+4) | 29 / 29 PASS | 0 / N/A | 60/60 vocab, 30/30 quiz *(4 routes drifted from UI/OpenAPI)* |
 | `v1.2.0-adlc-2.2-prod` | **ADLC 2.2.1** | Full-stack Tab 6 Mock Exam + Validator UI sync, `POST /api/auth/logout-all`, sliding-window Rate Limit (`429 Retry-After`), 24h Session TTL (`SESSION_EXPIRED`), HSTS/Permissions-Policy, Bandit SAST + 0-Token Contract-UI Parity CI Gate | 24 (+1) | 34 / 34 PASS | 0 / 0 High-Med | **5-Gate Prod CI** (`24/24` routes synced, `0` XSS sinks, `0` LLM tokens) |
 | `v1.3.0-adlc-2.2-pg-alembic` | **ADLC 2.2.1 (Tier 3 HITL)** | Move-37 **Dual-Backend Adapter** (SQLite WAL fallback + **PostgreSQL 16** via `HSK_DATABASE_URL`), **Alembic 2-way migrations** (`upgrade head` ↔ `downgrade base` across all 8 tables & 7 indexes), atomic NĐ 13 erasure covering `exam_sessions`, `db_backend` health observability, hardened `docker-compose.yml` with `postgres:16-alpine` | 24 | 37 / 37 PASS *(SQLite + Live PG 16)* | 0 / 0 High-Med | **Tier 3 HITL Signed (`human_admin`, RBAC `403`, Anti-TOCTOU `409`) + 6-Gate Postgres 16 CI** |
+| `v1.4.0-adlc-2.2-po-complete` | **ADLC 2.2.1 (Live Docker Cluster + PO Loop)** | PO audit fixed **2 P0 Tab 6 browser runtime bugs** (undefined `clearEl` + CSP-blocked `onclick:`), hardened `el()` CSP guard, added `GET /api/exam/history` + Tab 6 History UI, 1-click weak-vocab → SM-2 SRS remediation (Hanzi/Pinyin), NĐ 13 `exam_history` export, and 0-token JS DOM/CSP CI gate | 25 (+1) | 40 / 40 PASS *(SQLite + Live PG 16)* | 0 / 0 High-Med | **Live Cluster Closed-Loop (`REJECT -> Auto-Gotcha` + `APPROVE`), Verifier `:ro` Sandbox, `25/25` Parity + 0 JS CSP violations** |
 
 > **Compare ADLC 2.0 → ADLC 2.1.1:** `https://github.com/nkokkoyit/hsk-master-webapp/compare/v1.0.0-adlc-2.0-mvp...v1.1.0-adlc-2.1.1-pilot`  
 > **Compare ADLC 2.1.1 → ADLC 2.2.1 (v1.2):** `https://github.com/nkokkoyit/hsk-master-webapp/compare/v1.1.0-adlc-2.1.1-pilot...v1.2.0-adlc-2.2-prod`  
-> **Compare v1.2 → v1.3 (Tier 3 HITL PostgreSQL 16 + Alembic):** `https://github.com/nkokkoyit/hsk-master-webapp/compare/v1.2.0-adlc-2.2-prod...v1.3.0-adlc-2.2-pg-alembic`
+> **Compare v1.2 → v1.3 (Tier 3 HITL PostgreSQL 16 + Alembic):** `https://github.com/nkokkoyit/hsk-master-webapp/compare/v1.2.0-adlc-2.2-prod...v1.3.0-adlc-2.2-pg-alembic`  
+> **Compare v1.3 → v1.4 (Live ADLC 2.2.1 Cluster + PO Completion):** `https://github.com/nkokkoyit/hsk-master-webapp/compare/v1.3.0-adlc-2.2-pg-alembic...v1.4.0-adlc-2.2-po-complete`
 
 ## Repository Layout
 

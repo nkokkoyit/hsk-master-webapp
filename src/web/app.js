@@ -138,6 +138,8 @@ function el(tag, props, children) {
         }
       } else if (key === "disabled" || key === "checked" || key === "hidden" || key === "required") {
         node[key] = Boolean(value);
+      } else if (/^on[a-z]/i.test(key)) {
+        throw new Error(`CSP Guard: use on:{event: fn} instead of inline attribute "${key}"`);
       } else {
         node.setAttribute(key, String(value));
       }
@@ -1818,6 +1820,8 @@ function formatExamClock(totalSec) {
 function renderExamTabState() {
   const isAuthed = Boolean(state.token && state.user);
   $("exam-guest-state").hidden = isAuthed;
+  const histCard = $("exam-history-card");
+  if (histCard) histCard.hidden = !isAuthed;
   if (!isAuthed) {
     $("exam-setup-card").hidden = true;
     $("exam-active-stage").hidden = true;
@@ -1827,6 +1831,59 @@ function renderExamTabState() {
   const hasActive = Boolean(state.examSession && state.examSession.status === "IN_PROGRESS");
   $("exam-setup-card").hidden = hasActive || !$("exam-result-card").hidden;
   $("exam-active-stage").hidden = !hasActive;
+  loadExamHistory();
+}
+
+async function loadExamHistory() {
+  if (!state.token) return;
+  const list = $("exam-history-list");
+  if (!list) return;
+  try {
+    const res = await apiRequest("/api/exam/history?limit=10");
+    const items = Array.isArray(res.items) ? res.items : [];
+    list.replaceChildren();
+    if (!items.length) {
+      list.appendChild(el("div", { className: "muted-text", textContent: "Chưa có lịch sử thi thử HSK." }));
+      return;
+    }
+    items.forEach((item) => {
+      const scoreLabel = item.score_total !== null && item.score_total !== undefined
+        ? `${item.score_total}/300 (${item.passed ? "ĐẠT" : "CHƯA ĐẠT"})`
+        : "Đang làm bài";
+      const bd = item.skill_breakdown_pct || {};
+      const detailText = item.skill_breakdown_pct
+        ? `Nghe ${bd.listening ?? 0}% · Đọc ${bd.reading ?? 0}% · Viết ${bd.writing ?? 0}%`
+        : `Hạn nộp: ${String(item.deadline_at || "").slice(0, 16).replace("T", " ")}`;
+      const row = el("div", { className: "exam-history-row" }, [
+        el("strong", { textContent: `HSK ${item.hsk_level} — ${scoreLabel}` }),
+        el("div", { className: "muted-text", textContent: detailText }),
+      ]);
+      list.appendChild(row);
+    });
+  } catch (err) {
+    list.textContent = `Không tải được lịch sử thi: ${err.message}`;
+  }
+}
+
+async function enrollWeakExamVocabToSrs(vocabIds, triggerBtn) {
+  if (!Array.isArray(vocabIds) || !vocabIds.length) return;
+  if (triggerBtn) triggerBtn.disabled = true;
+  let enrolledCount = 0;
+  try {
+    for (const vid of vocabIds) {
+      await apiRequest("/api/srs/enroll", {
+        method: "POST",
+        body: { vocab_id: vid },
+      });
+      enrolledCount += 1;
+    }
+    showToast(`Đã nạp ${enrolledCount} từ yếu vào bộ Flashcards SRS SM-2!`, false);
+    if (triggerBtn) triggerBtn.textContent = `✓ Đã nạp ${enrolledCount} từ vào SRS`;
+    await loadOverviewData();
+  } catch (err) {
+    showToast(`Lỗi nạp SRS: ${err.message}`, true);
+    if (triggerBtn) triggerBtn.disabled = false;
+  }
 }
 
 async function runCurriculumValidator() {
@@ -1834,7 +1891,7 @@ async function runCurriculumValidator() {
   out.textContent = "Đang kiểm định 0-Token...";
   try {
     const res = await apiRequest("/api/curriculum/validate", { skipAuth: true });
-    clearEl(out);
+    out.replaceChildren();
     const lines = [
       `Trạng thái: ${res.valid ? "PASS (100% Toàn vẹn)" : "FAIL"}`,
       `Từ vựng NFC: ${res.vocab_checked}/60 · Quiz: ${res.quiz_checked}/30`,
@@ -1869,7 +1926,7 @@ async function saveExamCheckpoint(qid, value) {
 
 function renderActiveExamQuestions() {
   const list = $("exam-questions-list");
-  clearEl(list);
+  list.replaceChildren();
   if (!state.examSession) return;
 
   state.examSession.questions.forEach((q, idx) => {
@@ -1887,7 +1944,7 @@ function renderActiveExamQuestions() {
           type: "button",
           className: "btn btn-outline btn-sm",
           textContent: "🔊 Nghe đề tiếng Trung (zh-CN)",
-          onclick: () => speakChinese(q.prompt),
+          on: { click: () => speakChinese(q.prompt) },
         });
         card.appendChild(audioBtn);
       }
@@ -1897,11 +1954,13 @@ function renderActiveExamQuestions() {
           type: "button",
           className: "quiz-opt-btn",
           textContent: `${String.fromCharCode(65 + oi)}. ${opt}`,
-          onclick: () => {
-            Array.from(grid.children).forEach((child, ci) => {
-              child.classList.toggle("selected", ci === oi);
-            });
-            saveExamCheckpoint(q.qid, oi);
+          on: {
+            click: () => {
+              Array.from(grid.children).forEach((child, ci) => {
+                child.classList.toggle("selected", ci === oi);
+              });
+              saveExamCheckpoint(q.qid, oi);
+            },
           },
         });
         grid.appendChild(btn);
@@ -1975,7 +2034,7 @@ async function handleSubmitExam() {
     state.examSession = null;
     $("exam-active-stage").hidden = true;
     const card = $("exam-result-card");
-    clearEl(card);
+    card.replaceChildren();
     card.hidden = false;
 
     card.appendChild(
@@ -1995,34 +2054,55 @@ async function handleSubmitExam() {
     );
 
     const weakIds = result.recommended_srs_vocab_ids || [];
+    const weakItems = result.recommended_srs_items || [];
     if (weakIds.length > 0) {
+      const summaryText = weakItems.length > 0
+        ? weakItems.map((it) => `${it.hanzi} (${it.pinyin} — ${it.meaning_vi})`).join(" · ")
+        : weakIds.join(", ");
       card.appendChild(
         el("p", {
           className: "muted-text",
-          textContent: `Gợi ý ôn bù SRS (${weakIds.length} từ): ${weakIds.join(", ")}`,
+          textContent: `Từ yếu cần ôn bù SRS (${weakIds.length} từ): ${summaryText}`,
         })
       );
     }
 
-    const actions = el("div", { className: "exam-actions-row" }, [
+    const actionButtons = [
       el("button", {
         type: "button",
         className: "btn btn-primary",
         textContent: "Làm đề thi mới",
-        onclick: () => {
-          card.hidden = true;
-          $("exam-setup-card").hidden = false;
+        on: {
+          click: () => {
+            card.hidden = true;
+            $("exam-setup-card").hidden = false;
+          },
         },
       }),
+    ];
+
+    if (weakIds.length > 0) {
+      const enrollBtn = el("button", {
+        type: "button",
+        className: "btn btn-outline",
+        textContent: `Nạp ${weakIds.length} từ yếu vào SRS`,
+      });
+      enrollBtn.addEventListener("click", () => enrollWeakExamVocabToSrs(weakIds, enrollBtn));
+      actionButtons.push(enrollBtn);
+    }
+
+    actionButtons.push(
       el("button", {
         type: "button",
         className: "btn btn-outline",
         textContent: "Mở Flashcards SRS",
-        onclick: () => switchTab("srs"),
-      }),
-    ]);
-    card.appendChild(actions);
+        on: { click: () => switchTab("srs") },
+      })
+    );
+
+    card.appendChild(el("div", { className: "exam-actions-row" }, actionButtons));
     showToast(`Đã chấm bài thi HSK: ${result.score_total}/300 điểm.`, false);
+    await loadExamHistory();
   } catch (err) {
     showToast(err.message, true);
   } finally {
@@ -2081,10 +2161,11 @@ function wireEvents() {
     showToast("Đã đăng xuất khỏi tài khoản.", false);
   });
 
-  // Tab 6: Mock Exam & 0-Token Validator
+  // Tab 6: Mock Exam, History & 0-Token Validator
   $("btn-start-exam").addEventListener("click", handleStartExam);
   $("btn-submit-exam").addEventListener("click", handleSubmitExam);
   $("btn-run-validator").addEventListener("click", runCurriculumValidator);
+  $("btn-refresh-exam-history").addEventListener("click", loadExamHistory);
 
   // Tab 7: Global Session Revocation
   $("btn-logout-all").addEventListener("click", handleLogoutAll);

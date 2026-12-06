@@ -606,8 +606,14 @@ Given current `(repetitions, interval_days, ease_factor)` (defaults for newly en
 #### `POST /api/exam/{session_id}/submit`
 - **Auth**: Bearer Token Required (strict zero-IDOR ownership check)
 - **Request Body**: `{ "answers": { ... } }` (optional final answers merge)
-- **Behavior**: Enforces server `deadline_at + 5s` network grace (anti-cheat), grades Listening/Reading/Writing on standard HSK 300-point scale (`>= 180` pass), computes 3-skill breakdown percentages, and returns `recommended_srs_vocab_ids` for missed items.
-- **Response `200 OK`**: `{ "session_id": "exam_...", "status": "SUBMITTED", "score_total": 260, "passed": true, "skill_breakdown_pct": {...}, "weak_skills": [], "recommended_srs_vocab_ids": [...] }`
+- **Behavior**: Enforces server `deadline_at + 5s` network grace (anti-cheat), grades Listening/Reading/Writing on standard HSK 300-point scale (`>= 180` pass), computes 3-skill breakdown percentages, and returns `recommended_srs_vocab_ids` plus enriched `recommended_srs_items` (`hanzi`, `pinyin`, `meaning_vi`, `hsk_level`) for 1-click SRS remediation.
+- **Response `200 OK`**: `{ "session_id": "exam_...", "status": "SUBMITTED", "score_total": 260, "passed": true, "skill_breakdown_pct": {...}, "weak_skills": [], "recommended_srs_vocab_ids": [...], "recommended_srs_items": [...] }`
+
+#### `GET /api/exam/history`
+- **Auth**: Bearer Token Required (strict zero-IDOR per-user scoping)
+- **Query Params**: `limit` (optional integer `1..50`, default `20`)
+- **Behavior**: Returns the authenticated learner's Mock Exam history (newest first) across SQLite & PostgreSQL 16 backends, including score/300, pass/fail status, and Listening/Reading/Writing skill breakdowns. Also included in `GET /api/privacy/export` under `exam_history` for NĐ 13/2023 portability.
+- **Response `200 OK`**: `{ "total": 1, "items": [{ "session_id": "exam_...", "hsk_level": 4, "status": "SUBMITTED", "started_at": "...", "submitted_at": "...", "score_total": 260, "passed": true, "skill_breakdown_pct": {...} }] }`
 
 ### 2.10 Production Security Hardening (ADLC 2.2)
 - **Rate Limiting (`HTTP 429 RATE_LIMITED` + `Retry-After`)**: Sliding-window per-client throttling enforced on `POST /api/auth/login`, `POST /api/auth/register`, and `POST /api/privacy/reveal-phone`.
