@@ -11,13 +11,20 @@ Implements Move-37 winning architecture:
 from __future__ import annotations
 
 import json
-import sqlite3
 import unicodedata
+from collections.abc import Generator
+from contextlib import contextmanager
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from typing import Any
+from typing import Any, ClassVar
 
 from src.server.curriculum_data import QUIZ_DATA, VOCAB_BY_ID, VOCAB_DATA
+from src.server.db_adapter import (
+    DualConnection,
+    get_database_url,
+    is_auto_init_schema_enabled,
+    open_managed_connection,
+)
 from src.server.hsk_core import to_tone_marks, utc_now_iso
 from src.server.security import generate_id, sanitize_text
 
@@ -101,18 +108,33 @@ def validate_hsk_curriculum_dataset() -> dict[str, Any]:
 class MockExamEngine:
     """Timed HSK 1-6 Mock Exam Engine with Move-37 idempotent checkpointing and zero-IDOR enforcement."""
 
-    def __init__(self, db_path: Path):
-        self.db_path = db_path
-        self.db_path.parent.mkdir(parents=True, exist_ok=True)
-        with self._connect() as conn:
-            conn.executescript(_EXAM_SCHEMA_SQL)
+    _initialized_exam_targets: ClassVar[set[str]] = set()
 
-    def _connect(self) -> sqlite3.Connection:
-        conn = sqlite3.connect(str(self.db_path), timeout=10.0)
-        conn.row_factory = sqlite3.Row
-        conn.execute("PRAGMA journal_mode = WAL;")
-        conn.execute("PRAGMA busy_timeout = 5000;")
-        return conn
+    def __init__(self, db_path: Path | None = None, *, database_url: str | None = None):
+        self.db_path = db_path
+        self.database_url = database_url if database_url is not None else (None if db_path is not None else get_database_url())
+
+        if self.database_url is not None:
+            cache_key = f"pg:{self.database_url}"
+            if is_auto_init_schema_enabled() and cache_key not in self._initialized_exam_targets:
+                with self._connect() as conn:
+                    conn.executescript(_EXAM_SCHEMA_SQL)
+                self._initialized_exam_targets.add(cache_key)
+        else:
+            if self.db_path is not None:
+                self.db_path.parent.mkdir(parents=True, exist_ok=True)
+            if is_auto_init_schema_enabled():
+                with self._connect() as conn:
+                    conn.executescript(_EXAM_SCHEMA_SQL)
+
+    @classmethod
+    def reset_schema_cache(cls) -> None:
+        cls._initialized_exam_targets.clear()
+
+    @contextmanager
+    def _connect(self) -> Generator[DualConnection, None, None]:
+        with open_managed_connection(db_path=self.db_path, database_url=self.database_url) as conn:
+            yield conn
 
     def _build_exam_questions(self, hsk_level: int) -> list[dict[str, Any]]:
         level_quiz = [q for q in QUIZ_DATA if q["hsk_level"] == hsk_level]

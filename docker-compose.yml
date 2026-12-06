@@ -1,16 +1,49 @@
 services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: hsk-master-postgres
+    environment:
+      POSTGRES_USER: ${HSK_PG_USER:-hsk_app}
+      POSTGRES_PASSWORD: ${HSK_PG_PASSWORD:-hsk_local_dev_change_me}
+      POSTGRES_DB: ${HSK_PG_DB:-hsk_master}
+    volumes:
+      - hsk_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${HSK_PG_USER:-hsk_app} -d ${HSK_PG_DB:-hsk_master}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+      - SETGID
+      - SETUID
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+
   hsk-master:
     build:
       context: .
       dockerfile: Dockerfile
     container_name: hsk-master-webapp
+    depends_on:
+      postgres:
+        condition: service_healthy
     ports:
       - "127.0.0.1:18090:8000"
     environment:
-      - HSK_DB_PATH=/app/data/hsk_master.db
-    volumes:
-      - hsk_data:/app/data
+      - HSK_DATABASE_URL=postgresql://${HSK_PG_USER:-hsk_app}:${HSK_PG_PASSWORD:-hsk_local_dev_change_me}@postgres:5432/${HSK_PG_DB:-hsk_master}
+      - HSK_AUTO_INIT_SCHEMA=0
+    command: ["sh", "-c", "alembic upgrade head && exec uvicorn src.server.main:app --host 0.0.0.0 --port 8000"]
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
     restart: unless-stopped
 
 volumes:
-  hsk_data:
+  hsk_pg_data:

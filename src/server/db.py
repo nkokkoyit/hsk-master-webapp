@@ -1,24 +1,37 @@
-"""SQLite persistence layer for HSK Master Webapp.
+"""Dual-Backend persistence layer (SQLite WAL + PostgreSQL 16) for HSK Master Webapp.
 
 Security & Performance invariants:
-- WAL journal mode + PRAGMA foreign_keys = ON on every connection.
+- SQLite default (WAL + PRAGMA foreign_keys = ON) via HSK_DB_PATH for zero-regression local/test runs.
+- Production PostgreSQL 16 backend via HSK_DATABASE_URL + Alembic 2-way migrations.
 - Composite index idx_srs_user_level_due(user_id, hsk_level, due_at) for <50ms due queries.
 - Strict per-user scoping: every learner query filters by authenticated user_id (zero IDOR).
 - Raw Bearer session tokens are NEVER persisted (SHA-256 token_hash only).
-- Atomic account deletion removes all user data across all 7 tables.
+- Atomic account deletion removes all user data across all 8 tables (NĐ 13/2023).
 """
 
 from __future__ import annotations
 
 import json
 import os
-import sqlite3
-from collections.abc import Generator
+from collections.abc import Generator, Mapping
 from contextlib import contextmanager
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
+from src.server.db_adapter import (
+    DEFAULT_DB_PATH,
+    DBIntegrityError,
+    DualConnection,
+    close_pg_pools,
+    get_database_url,
+    get_db_backend_name,
+    get_db_path,
+    get_effective_sqlite_path,
+    is_auto_init_schema_enabled,
+    open_managed_connection,
+    to_sqlalchemy_url,
+)
 from src.server.hsk_core import sm2_next_review, utc_now_iso
 from src.server.security import (
     generate_id,
@@ -28,7 +41,17 @@ from src.server.security import (
     mask_phone_overview,
 )
 
-DEFAULT_DB_PATH = Path("/home/antigravity/hsk-master-webapp/data/hsk_master.db")
+__all__ = [
+    "DEFAULT_DB_PATH",
+    "DBIntegrityError",
+    "close_pg_pools",
+    "get_database_url",
+    "get_db_backend_name",
+    "get_db_path",
+    "is_auto_init_schema_enabled",
+    "to_sqlalchemy_url",
+]
+
 DEFAULT_SESSION_TTL_HOURS = 24
 
 
@@ -44,7 +67,8 @@ def get_session_ttl_hours() -> float:
             pass
     return float(DEFAULT_SESSION_TTL_HOURS)
 
-_SCHEMA_SQL = """
+
+_SCHEMA_SQL_SQLITE = """
 CREATE TABLE IF NOT EXISTS users (
     id TEXT PRIMARY KEY,
     email TEXT NOT NULL UNIQUE,
@@ -126,58 +150,172 @@ CREATE TABLE IF NOT EXISTS pii_audit (
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
 CREATE INDEX IF NOT EXISTS idx_pii_audit_user ON pii_audit(user_id, created_at);
+
+CREATE TABLE IF NOT EXISTS exam_sessions (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    hsk_level INTEGER NOT NULL,
+    status TEXT NOT NULL DEFAULT 'IN_PROGRESS',
+    started_at TEXT NOT NULL,
+    deadline_at TEXT NOT NULL,
+    submitted_at TEXT,
+    last_checkpoint_seq INTEGER NOT NULL DEFAULT 0,
+    questions_json TEXT NOT NULL,
+    answers_json TEXT NOT NULL DEFAULT '{}',
+    score_total INTEGER,
+    passed INTEGER,
+    breakdown_json TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_exam_user_status ON exam_sessions(user_id, status, started_at);
 """
 
-_initialized_paths: set[str] = set()
+_SCHEMA_SQL_POSTGRES = """
+CREATE TABLE IF NOT EXISTS users (
+    id TEXT PRIMARY KEY,
+    email TEXT NOT NULL UNIQUE,
+    password_hash TEXT NOT NULL,
+    password_salt TEXT NOT NULL,
+    display_name TEXT NOT NULL,
+    phone TEXT,
+    is_demo INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS sessions (
+    token_hash TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    created_at TEXT NOT NULL,
+    expires_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id);
+
+CREATE TABLE IF NOT EXISTS srs_cards (
+    id SERIAL PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    vocab_id TEXT NOT NULL,
+    hsk_level INTEGER NOT NULL,
+    repetitions INTEGER NOT NULL DEFAULT 0,
+    interval_days INTEGER NOT NULL DEFAULT 0,
+    ease_factor DOUBLE PRECISION NOT NULL DEFAULT 2.5,
+    last_quality INTEGER,
+    due_at TEXT NOT NULL,
+    last_reviewed_at TEXT,
+    created_at TEXT NOT NULL,
+    UNIQUE(user_id, vocab_id)
+);
+CREATE INDEX IF NOT EXISTS idx_srs_user_level_due ON srs_cards(user_id, hsk_level, due_at);
+
+CREATE TABLE IF NOT EXISTS review_logs (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    vocab_id TEXT NOT NULL,
+    hsk_level INTEGER NOT NULL,
+    quality INTEGER NOT NULL,
+    reviewed_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_review_logs_user_date ON review_logs(user_id, reviewed_at);
+
+CREATE TABLE IF NOT EXISTS learner_notes (
+    id SERIAL PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    vocab_id TEXT NOT NULL,
+    note TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    UNIQUE(user_id, vocab_id)
+);
+CREATE INDEX IF NOT EXISTS idx_notes_user ON learner_notes(user_id);
+
+CREATE TABLE IF NOT EXISTS quiz_attempts (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    hsk_level INTEGER NOT NULL,
+    score INTEGER NOT NULL,
+    total INTEGER NOT NULL,
+    pct DOUBLE PRECISION NOT NULL,
+    details_json TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_quiz_user_date ON quiz_attempts(user_id, created_at);
+
+CREATE TABLE IF NOT EXISTS pii_audit (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    action TEXT NOT NULL,
+    reason TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_pii_audit_user ON pii_audit(user_id, created_at);
+
+CREATE TABLE IF NOT EXISTS exam_sessions (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    hsk_level INTEGER NOT NULL,
+    status TEXT NOT NULL DEFAULT 'IN_PROGRESS',
+    started_at TEXT NOT NULL,
+    deadline_at TEXT NOT NULL,
+    submitted_at TEXT,
+    last_checkpoint_seq INTEGER NOT NULL DEFAULT 0,
+    questions_json TEXT NOT NULL,
+    answers_json TEXT NOT NULL DEFAULT '{}',
+    score_total INTEGER,
+    passed INTEGER,
+    breakdown_json TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_exam_user_status ON exam_sessions(user_id, status, started_at);
+"""
+
+_initialized_targets: set[str] = set()
+_initialized_paths = _initialized_targets  # Backward-compatible alias for existing test fixtures
 
 
-def get_db_path() -> Path:
-    """Resolve current SQLite DB path from HSK_DB_PATH env var or default."""
-    raw = os.environ.get("HSK_DB_PATH")
-    return Path(raw) if raw else DEFAULT_DB_PATH
+def reset_db_caches() -> None:
+    """Clear initialization caches and close PostgreSQL pools (used between test runs)."""
+    _initialized_targets.clear()
+    close_pg_pools()
 
 
-def _open_connection(db_path: Path) -> sqlite3.Connection:
-    db_path.parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(str(db_path), timeout=10.0, check_same_thread=False)
-    conn.row_factory = sqlite3.Row
-    conn.execute("PRAGMA journal_mode = WAL;")
-    conn.execute("PRAGMA foreign_keys = ON;")
-    conn.execute("PRAGMA busy_timeout = 5000;")
-    return conn
+def init_db(db_path: Path | None = None, *, database_url: str | None = None) -> None:
+    """Initialize SQLite or PostgreSQL schema and indices idempotently."""
+    if db_path is not None:
+        with open_managed_connection(db_path=db_path) as conn:
+            conn.executescript(_SCHEMA_SQL_SQLITE)
+        _initialized_targets.add(f"sqlite:{db_path.resolve()}")
+        return
 
+    pg_url = database_url or get_database_url()
+    if pg_url is not None:
+        with open_managed_connection(database_url=pg_url) as conn:
+            conn.executescript(_SCHEMA_SQL_POSTGRES)
+        _initialized_targets.add(f"pg:{pg_url}")
+        return
 
-def init_db(db_path: Path | None = None) -> None:
-    """Initialize SQLite schema and indices idempotently."""
-    target = db_path or get_db_path()
-    conn = _open_connection(target)
-    try:
-        conn.executescript(_SCHEMA_SQL)
-        conn.commit()
-        _initialized_paths.add(str(target.resolve()))
-    finally:
-        conn.close()
+    target = get_effective_sqlite_path()
+    with open_managed_connection(db_path=target) as conn:
+        conn.executescript(_SCHEMA_SQL_SQLITE)
+    _initialized_targets.add(f"sqlite:{target.resolve()}")
 
 
 @contextmanager
-def get_conn() -> Generator[sqlite3.Connection, None, None]:
-    """Yield a configured SQLite connection, ensuring schema exists for current path."""
-    target = get_db_path()
-    resolved = str(target.resolve())
-    if resolved not in _initialized_paths or not target.exists():
+def get_conn() -> Generator[DualConnection, None, None]:
+    """Yield a transactional DualConnection for the active backend (PostgreSQL or SQLite)."""
+    pg_url = get_database_url()
+    if pg_url is not None:
+        cache_key = f"pg:{pg_url}"
+        if is_auto_init_schema_enabled() and cache_key not in _initialized_targets:
+            init_db(database_url=pg_url)
+        with open_managed_connection(database_url=pg_url) as conn:
+            yield conn
+        return
+
+    target = get_effective_sqlite_path()
+    cache_key = f"sqlite:{target.resolve()}"
+    if is_auto_init_schema_enabled() and (cache_key not in _initialized_targets or not target.exists()):
         init_db(target)
-    conn = _open_connection(target)
-    try:
+    with open_managed_connection(db_path=target) as conn:
         yield conn
-        conn.commit()
-    except Exception:
-        conn.rollback()
-        raise
-    finally:
-        conn.close()
 
 
-def format_user_profile(row: sqlite3.Row | dict[str, Any]) -> dict[str, Any]:
+def format_user_profile(row: Mapping[str, Any]) -> dict[str, Any]:
     """Build public UserProfile object (NEVER includes raw phone or password fields)."""
     raw_phone = row["phone"]
     masked = mask_phone_overview(raw_phone)
@@ -317,10 +455,11 @@ def get_or_create_demo_user(starter_vocab: list[dict[str, Any]]) -> dict[str, An
             for vocab in starter_vocab:
                 conn.execute(
                     """
-                    INSERT OR IGNORE INTO srs_cards (
+                    INSERT INTO srs_cards (
                         user_id, vocab_id, hsk_level, repetitions, interval_days,
                         ease_factor, last_quality, due_at, last_reviewed_at, created_at
                     ) VALUES (?, ?, ?, 0, 0, 2.5, NULL, ?, NULL, ?)
+                    ON CONFLICT(user_id, vocab_id) DO NOTHING
                     """,
                     (user["id"], vocab["id"], vocab["hsk_level"], now_iso, now_iso),
                 )
@@ -692,9 +831,10 @@ def export_user_data(user_id: str) -> dict[str, Any]:
 
 
 def delete_user_account_atomically(user_id: str) -> str:
-    """Atomically erase all data belonging to user_id across all tables."""
+    """Atomically erase all data belonging to user_id across all 8 tables."""
     deleted_at = utc_now_iso()
     with get_conn() as conn:
+        conn.execute("DELETE FROM exam_sessions WHERE user_id = ?", (user_id,))
         conn.execute("DELETE FROM sessions WHERE user_id = ?", (user_id,))
         conn.execute("DELETE FROM srs_cards WHERE user_id = ?", (user_id,))
         conn.execute("DELETE FROM review_logs WHERE user_id = ?", (user_id,))

@@ -1,4 +1,4 @@
-name: HSK Master CI & ADLC 2.2 Quality Gate
+name: HSK Master CI & ADLC 2.2 Quality Gate (6-Gate Dual-Backend)
 
 on:
   push:
@@ -9,6 +9,22 @@ on:
 jobs:
   verify:
     runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: hsk_ci
+          POSTGRES_PASSWORD: hsk_ci_password
+          POSTGRES_DB: hsk_master_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U hsk_ci -d hsk_master_ci"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -28,11 +44,11 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt pytest httpx ruff bandit
 
-      - name: Gate 1 — Static Lint (Ruff)
-        run: ruff check src tests scripts
+      - name: Gate 1 — Static Lint (Ruff across src, tests, scripts, alembic)
+        run: ruff check src tests scripts alembic
 
       - name: Gate 2 — Security SAST (Bandit Medium/High = 0)
-        run: bandit -r src -ll
+        run: bandit -r src alembic -ll
 
       - name: Gate 3 — 0-Token Curriculum Content Audit
         run: |
@@ -43,5 +59,16 @@ jobs:
           node --check src/web/app.js
           python scripts/check_contract_parity.py
 
-      - name: Gate 5 — Full Pytest Suite (Acceptance + Exam + v1.2 Prod Hardening)
+      - name: Gate 5 — PostgreSQL 16 Alembic 2-Way Migration Roundtrip (upgrade -> downgrade -> upgrade)
+        env:
+          HSK_DATABASE_URL: postgresql://hsk_ci:hsk_ci_password@127.0.0.1:5432/hsk_master_ci
+        run: |
+          alembic upgrade head
+          alembic current
+          alembic downgrade base
+          alembic upgrade head
+
+      - name: Gate 6 — Full Dual-Backend Pytest Suite (SQLite + Live PostgreSQL 16)
+        env:
+          HSK_TEST_PG_URL: postgresql://hsk_ci:hsk_ci_password@127.0.0.1:5432/hsk_master_ci
         run: pytest -v
