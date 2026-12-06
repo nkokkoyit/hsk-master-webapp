@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import sqlite3
 import time
 from collections.abc import AsyncIterator
@@ -37,6 +38,7 @@ from src.server.curriculum_data import (
 from src.server.exam_engine import MockExamEngine, validate_hsk_curriculum_dataset
 from src.server.hsk_core import extract_tones, to_tone_marks, utc_now_iso
 from src.server.security import (
+    SlidingWindowRateLimiter,
     mask_phone_overview,
     normalize_email,
     sanitize_text,
@@ -51,11 +53,14 @@ MAX_BODY_BYTES = 1_048_576  # 1 MB (GOTCHA-04)
 WEB_DIR = Path(__file__).resolve().parent.parent / "web"
 
 logger = logging.getLogger("hsk_master.server")
+rate_limiter = SlidingWindowRateLimiter()
 
 _SECURITY_HEADERS: list[tuple[bytes, bytes]] = [
     (b"x-content-type-options", b"nosniff"),
     (b"x-frame-options", b"DENY"),
     (b"referrer-policy", b"no-referrer"),
+    (b"strict-transport-security", b"max-age=31536000; includeSubDomains"),
+    (b"permissions-policy", b"geolocation=(), microphone=(), camera=()"),
     (
         b"content-security-policy",
         (
@@ -82,12 +87,14 @@ class APIError(Exception):
         error: str,
         code: str,
         extra: dict[str, Any] | None = None,
+        headers: dict[str, str] | None = None,
     ) -> None:
         super().__init__(error)
         self.status_code = status_code
         self.error = error
         self.code = code
         self.extra = extra or {}
+        self.headers = headers or {}
 
 
 class _PayloadTooLargeError(Exception):
@@ -227,7 +234,7 @@ app.add_middleware(SecurityAndLimitsMiddleware)
 @app.exception_handler(APIError)
 async def handle_api_error(_request: Request, exc: APIError) -> JSONResponse:
     content = {"error": exc.error, "code": exc.code, **exc.extra}
-    return JSONResponse(status_code=exc.status_code, content=content)
+    return JSONResponse(status_code=exc.status_code, content=content, headers=exc.headers or None)
 
 
 @app.exception_handler(RequestValidationError)
@@ -251,6 +258,7 @@ async def handle_http_exception(_request: Request, exc: StarletteHTTPException) 
         409: "CONFLICT",
         413: "PAYLOAD_TOO_LARGE",
         415: "UNSUPPORTED_MEDIA_TYPE",
+        429: "RATE_LIMITED",
     }
     return JSONResponse(
         status_code=exc.status_code,
@@ -264,6 +272,39 @@ async def handle_http_exception(_request: Request, exc: StarletteHTTPException) 
 # ---------------------------------------------------------------------------
 # Helpers & Dependencies
 # ---------------------------------------------------------------------------
+
+
+def _client_ip(request: Request) -> str:
+    forwarded = request.headers.get("x-forwarded-for", "").split(",")[0].strip()
+    if forwarded:
+        return forwarded
+    return request.client.host if request.client else "unknown"
+
+
+def _rate_limit_int(env_key: str, default: int) -> int:
+    raw = os.environ.get(env_key, "").strip()
+    if raw:
+        try:
+            val = int(raw)
+            if val > 0:
+                return val
+        except ValueError:
+            pass
+    return default
+
+
+def _enforce_rate_limit(request: Request, *, bucket_name: str, env_key: str, default_limit: int, window_sec: float = 60.0, subject: str = "") -> None:
+    limit = _rate_limit_int(env_key, default_limit)
+    key = f"{bucket_name}:{_client_ip(request)}:{subject}"
+    allowed, retry_after = rate_limiter.check(key, limit=limit, window_sec=window_sec)
+    if not allowed:
+        raise APIError(
+            429,
+            "Too many requests. Please wait before trying again.",
+            "RATE_LIMITED",
+            extra={"retry_after_sec": retry_after},
+            headers={"Retry-After": str(retry_after)},
+        )
 
 
 async def _parse_json_object(request: Request, *, allow_empty: bool = False) -> dict[str, Any]:
@@ -318,7 +359,7 @@ def _parse_quiz_limit(limit: str | None) -> int:
 
 
 def get_optional_user(request: Request) -> dict[str, Any] | None:
-    """Resolve Bearer token if provided; raise 401 if header is present but invalid."""
+    """Resolve Bearer token if provided; raise 401 if header is present but invalid or expired."""
     auth_header = request.headers.get("authorization")
     if auth_header is None:
         return None
@@ -326,7 +367,9 @@ def get_optional_user(request: Request) -> dict[str, Any] | None:
     if len(parts) != 2 or parts[0].lower() != "bearer" or not parts[1].strip():
         raise APIError(401, "Malformed Authorization header", "UNAUTHORIZED")
     token = parts[1].strip()
-    user = db.get_user_by_session_token(token)
+    user, status = db.resolve_session_token(token)
+    if status == "EXPIRED":
+        raise APIError(401, "Session has expired. Please log in again.", "SESSION_EXPIRED")
     if user is None:
         raise APIError(401, "Invalid or expired authentication token", "INVALID_TOKEN")
     return user
@@ -391,12 +434,13 @@ async def health() -> dict[str, Any]:
 
 
 # ---------------------------------------------------------------------------
-# 2.2 Authentication & Session Management (Endpoints 2-5)
+# 2.2 Authentication & Session Management (Endpoints 2-5 + logout-all)
 # ---------------------------------------------------------------------------
 
 
 @app.post("/api/auth/register", status_code=201)
 async def auth_register(request: Request) -> JSONResponse:
+    _enforce_rate_limit(request, bucket_name="register", env_key="HSK_RATE_LIMIT_REGISTER", default_limit=20)
     body = await _parse_json_object(request)
 
     raw_email = body.get("email")
@@ -459,6 +503,7 @@ async def auth_register(request: Request) -> JSONResponse:
 
 @app.post("/api/auth/login")
 async def auth_login(request: Request) -> dict[str, Any]:
+    _enforce_rate_limit(request, bucket_name="login", env_key="HSK_RATE_LIMIT_LOGIN", default_limit=10)
     body = await _parse_json_object(request)
     raw_email = body.get("email")
     raw_password = body.get("password")
@@ -491,6 +536,12 @@ async def auth_demo(request: Request) -> dict[str, Any]:
 @app.get("/api/auth/me")
 async def auth_me(user: CurrentUserDep) -> dict[str, Any]:
     return {"user": db.format_user_profile(user)}
+
+
+@app.post("/api/auth/logout-all")
+async def auth_logout_all(user: CurrentUserDep) -> dict[str, Any]:
+    revoked_count = db.revoke_all_user_sessions(user["id"])
+    return {"revoked": True, "revoked_sessions": revoked_count}
 
 
 # ---------------------------------------------------------------------------
@@ -891,6 +942,13 @@ async def privacy_reveal_phone(
     request: Request,
     user: CurrentUserDep,
 ) -> dict[str, Any]:
+    _enforce_rate_limit(
+        request,
+        bucket_name="reveal_phone",
+        env_key="HSK_RATE_LIMIT_REVEAL",
+        default_limit=5,
+        subject=user["id"],
+    )
     body = await _parse_json_object(request)
     raw_reason = body.get("reason")
     if not isinstance(raw_reason, str):

@@ -58,6 +58,13 @@
           <span class="nav-label">Bài Quiz HSK</span>
         </button>
 
+        <button type="button" class="nav-item" role="tab" id="tab-exam" aria-selected="false" aria-controls="panel-exam" data-tab="exam">
+          <span class="nav-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>
+          </span>
+          <span class="nav-label">Thi thử HSK 1–6</span>
+        </button>
+
         <button type="button" class="nav-item" role="tab" id="tab-progress" aria-selected="false" aria-controls="panel-progress" data-tab="progress">
           <span class="nav-icon" aria-hidden="true">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
@@ -589,7 +596,85 @@
           </div>
         </section>
 
-        <!-- TAB 6: PROGRESS & PRIVACY (DECREE 13/2023) -->
+        <!-- TAB 6: MOCK EXAM ENGINE (ADLC 2.1.1 / 2.2 FULL-STACK SYNC) -->
+        <section class="tab-panel" id="panel-exam" role="tabpanel" aria-labelledby="tab-exam" hidden>
+          <div class="exam-layout">
+            <div class="exam-main">
+              <div class="empty-state-card" id="exam-guest-state" hidden>
+                <div class="empty-seal" aria-hidden="true">考</div>
+                <h2>Đăng nhập để mở phòng thi thử HSK 1–6</h2>
+                <p>Phòng thi thử tích hợp đồng hồ chống gian lận phía máy chủ, lưu nháp Move-37 Idempotent Checkpoint, chấm điểm thang 300 (≥ 180 đạt) và phân tích 3 kỹ năng Nghe – Đọc – Viết.</p>
+                <div class="empty-actions">
+                  <button type="button" class="btn btn-primary" id="btn-exam-demo">Vào thi ngay (Demo)</button>
+                  <button type="button" class="btn btn-outline" id="btn-exam-auth">Đăng nhập / Đăng ký</button>
+                </div>
+              </div>
+
+              <div id="exam-setup-card" class="studio-card" hidden>
+                <span class="badge badge-jade">Move-37 Mock Exam Engine</span>
+                <h2>Phòng Thi Thử HSK 1–6 Chuẩn 300 Điểm</h2>
+                <p class="card-desc">Gồm 3 phần: Nghe hiểu (100đ) · Đọc hiểu (120đ) · Viết câu (80đ). Thời hạn nộp bài được xác thực tuyệt đối phía máy chủ.</p>
+
+                <div class="exam-setup-grid">
+                  <div class="field-group">
+                    <label for="exam-level-select" class="field-label">Cấp độ thi HSK</label>
+                    <select id="exam-level-select" class="input-control">
+                      <option value="1">HSK 1 — Nhập môn (A1)</option>
+                      <option value="2">HSK 2 — Sơ cấp (A2)</option>
+                      <option value="3">HSK 3 — Sơ trung cấp (B1)</option>
+                      <option value="4" selected>HSK 4 — Trung cấp (B2)</option>
+                      <option value="5">HSK 5 — Trung cao cấp (C1)</option>
+                      <option value="6">HSK 6 — Cao cấp (C2)</option>
+                    </select>
+                  </div>
+                  <div class="field-group">
+                    <label for="exam-duration-select" class="field-label">Thời gian làm bài</label>
+                    <select id="exam-duration-select" class="input-control">
+                      <option value="2400">40 phút — Chuẩn phòng thi HSK</option>
+                      <option value="600">10 phút — Thi rút gọn</option>
+                      <option value="60">60 giây — Demo Anti-Cheat</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="exam-actions-row">
+                  <button type="button" class="btn btn-primary btn-lg" id="btn-start-exam">Bắt đầu bài thi HSK</button>
+                </div>
+              </div>
+
+              <div id="exam-active-stage" hidden>
+                <div class="studio-card exam-hud">
+                  <div>
+                    <h3 id="exam-hud-title">Đề thi HSK</h3>
+                    <p class="muted-text" id="exam-checkpoint-status">Move-37 Checkpoint: seq #0 · Sẵn sàng</p>
+                  </div>
+                  <div class="exam-hud-controls">
+                    <div class="exam-timer-box">
+                      <span class="muted-text">Còn lại</span>
+                      <strong id="exam-timer-text">40:00</strong>
+                    </div>
+                    <button type="button" class="btn btn-primary" id="btn-submit-exam">Nộp bài thi</button>
+                  </div>
+                </div>
+                <div id="exam-questions-list" class="exam-questions-list"></div>
+              </div>
+
+              <div id="exam-result-card" class="studio-card" hidden></div>
+            </div>
+
+            <aside class="exam-sidebar">
+              <article class="studio-card">
+                <span class="badge badge-vermilion">0 LLM Tokens</span>
+                <h3>Bộ Kiểm Định Nội Dung Giáo Trình</h3>
+                <p class="card-desc">Gọi trực tiếp <code>GET /api/curriculum/validate</code> để kiểm tra Unicode NFC Pinyin và tính toàn vẹn của 60 từ vựng + 30 câu Quiz.</p>
+                <button type="button" class="btn btn-outline btn-sm" id="btn-run-validator">▶ Chạy kiểm định 0-Token</button>
+                <div id="exam-validator-output" class="validator-box">Nhấn nút để chạy kiểm định...</div>
+              </article>
+            </aside>
+          </div>
+        </section>
+
+        <!-- TAB 7: PROGRESS & PRIVACY (DECREE 13/2023) -->
         <section class="tab-panel" id="panel-progress" role="tabpanel" aria-labelledby="tab-progress" hidden>
           <div class="empty-state-card" id="progress-guest-state" hidden>
             <div class="empty-seal" aria-hidden="true">私</div>
@@ -646,14 +731,15 @@
                 </form>
               </article>
 
-              <!-- Data Export & Right to Erasure -->
+              <!-- Data Export, Session Revocation & Right to Erasure -->
               <article class="studio-card">
                 <span class="badge badge-vermilion">Quyền chủ thể dữ liệu</span>
-                <h3>Xuất dữ liệu &amp; Xóa tài khoản</h3>
+                <h3>Xuất dữ liệu, Bảo mật Phiên &amp; Xóa tài khoản</h3>
                 <p class="card-desc">Bạn có quyền tải về bản sao toàn bộ hồ sơ, thẻ SRS, ghi chú, lịch sử Quiz và nhật ký kiểm toán dưới định dạng JSON (không bao gồm mật khẩu).</p>
 
                 <div class="privacy-action-block">
                   <button type="button" class="btn btn-outline" id="btn-export-data">⬇ Xuất toàn bộ dữ liệu (.json)</button>
+                  <button type="button" class="btn btn-outline" id="btn-logout-all">🔒 Đăng xuất tất cả thiết bị</button>
                   <p class="muted-text" id="export-status-text"></p>
                 </div>
 

@@ -6,13 +6,14 @@ Full-stack **HSK 1–6 Chinese Learning & Mock Exam Platform** (FastAPI + SQLite
 
 Track every ADLC upgrade by comparing Git tags (`git diff <old-tag>..<new-tag> --stat`) and GitHub Actions CI runs:
 
-| Release Tag | ADLC Version | Capabilities Added | REST APIs | Automated Tests | Ruff Lint | 0-Token Content Audit |
+| Release Tag | ADLC Version | Capabilities Added | REST APIs | Automated Tests | Ruff / Bandit | 0-Token Content & Contract-UI Parity |
 | :--- | :--- | :--- | :---: | :---: | :---: | :---: |
-| `v1.0.0-adlc-2.0-mvp` | **ADLC 2.0** | 6-screen MVP, HSK 1–6 curriculum (60 vocab, 12 grammar, 30 quizzes), SM-2 SRS, Pinyin NFC, NĐ 13/2023 PII masking | 19 | 23 / 23 PASS | 0 errors | N/A |
-| `v1.1.0-adlc-2.1.1-pilot` | **ADLC 2.1.1** | Timed Mock Exam Engine (Listening/Reading/Writing, 300-pt scale), Move-37 idempotent checkpoint (`checkpoint_seq`), server-authoritative anti-cheat deadline, zero-IDOR enforcement, `GOTCHA-XSS-CV` writing sanitizer, 0-token curriculum validator & CI workflow | 23 (+4) | 29 / 29 PASS | 0 errors | 60/60 vocab, 30/30 quiz (`0` errors) |
+| `v1.0.0-adlc-2.0-mvp` | **ADLC 2.0** | 6-screen MVP, HSK 1–6 curriculum (60 vocab, 12 grammar, 30 quizzes), SM-2 SRS, Pinyin NFC, NĐ 13/2023 PII masking | 19 | 23 / 23 PASS | 0 / N/A | N/A |
+| `v1.1.0-adlc-2.1.1-pilot` | **ADLC 2.1.1** | Timed Mock Exam Engine (300-pt scale), Move-37 idempotent checkpoint, anti-cheat deadline, zero-IDOR, 0-token curriculum validator | 23 (+4) | 29 / 29 PASS | 0 / N/A | 60/60 vocab, 30/30 quiz *(4 routes drifted from UI/OpenAPI)* |
+| `v1.2.0-adlc-2.2-prod` | **ADLC 2.2.1** | Full-stack Tab 6 Mock Exam + Validator UI sync, `POST /api/auth/logout-all`, sliding-window Rate Limit (`429 Retry-After`), 24h Session TTL (`SESSION_EXPIRED`), HSTS/Permissions-Policy, Bandit SAST + 0-Token Contract-UI Parity CI Gate | 24 (+1) | 34 / 34 PASS | 0 / 0 High-Med | **100% PASS (`24/24` routes synced, `0` XSS sinks, `0` LLM tokens)** |
 
-> **Compare ADLC 2.0 → ADLC 2.1.1 directly on GitHub:**
-> `https://github.com/nkokkoyit/hsk-master-webapp/compare/v1.0.0-adlc-2.0-mvp...v1.1.0-adlc-2.1.1-pilot`
+> **Compare ADLC 2.0 → ADLC 2.1.1:** `https://github.com/nkokkoyit/hsk-master-webapp/compare/v1.0.0-adlc-2.0-mvp...v1.1.0-adlc-2.1.1-pilot`
+> **Compare ADLC 2.1.1 → ADLC 2.2.1:** `https://github.com/nkokkoyit/hsk-master-webapp/compare/v1.1.0-adlc-2.1.1-pilot...v1.2.0-adlc-2.2-prod`
 
 ## Repository Layout
 

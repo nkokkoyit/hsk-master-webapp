@@ -29,7 +29,20 @@ from src.server.security import (
 )
 
 DEFAULT_DB_PATH = Path("/home/antigravity/hsk-master-webapp/data/hsk_master.db")
-SESSION_TTL_DAYS = 30
+DEFAULT_SESSION_TTL_HOURS = 24
+
+
+def get_session_ttl_hours() -> float:
+    """Resolve session TTL in hours from HSK_SESSION_TTL_HOURS env var (default 24h)."""
+    raw = os.environ.get("HSK_SESSION_TTL_HOURS", "").strip()
+    if raw:
+        try:
+            val = float(raw)
+            if val > 0:
+                return val
+        except ValueError:
+            pass
+    return float(DEFAULT_SESSION_TTL_HOURS)
 
 _SCHEMA_SQL = """
 CREATE TABLE IF NOT EXISTS users (
@@ -226,12 +239,13 @@ def get_user_by_id(user_id: str) -> dict[str, Any] | None:
         return dict(row) if row is not None else None
 
 
-def create_session(user_id: str) -> str:
-    """Issue a new opaque Bearer token and persist only its SHA-256 hash."""
+def create_session(user_id: str, *, ttl_hours: float | None = None) -> str:
+    """Issue a new opaque Bearer token and persist only its SHA-256 hash with bounded TTL."""
     raw_token, token_hash = generate_session_token()
     now_dt = datetime.now(UTC)
+    effective_hours = get_session_ttl_hours() if ttl_hours is None else ttl_hours
     created_at = utc_now_iso(now_dt)
-    expires_at = utc_now_iso(now_dt + timedelta(days=SESSION_TTL_DAYS))
+    expires_at = utc_now_iso(now_dt + timedelta(hours=effective_hours))
     with get_conn() as conn:
         conn.execute(
             """
@@ -243,21 +257,41 @@ def create_session(user_id: str) -> str:
     return raw_token
 
 
-def get_user_by_session_token(raw_token: str) -> dict[str, Any] | None:
-    """Resolve an active non-expired session token to its owning user."""
+def resolve_session_token(raw_token: str) -> tuple[dict[str, Any] | None, str]:
+    """Resolve a session token and return (user_dict_or_none, status: 'OK' | 'EXPIRED' | 'INVALID')."""
     token_hash = hash_session_token(raw_token)
     now_iso = utc_now_iso()
     with get_conn() as conn:
         row = conn.execute(
             """
-            SELECT u.*
+            SELECT u.*, s.expires_at AS session_expires_at
             FROM sessions s
             INNER JOIN users u ON u.id = s.user_id
-            WHERE s.token_hash = ? AND s.expires_at > ?
+            WHERE s.token_hash = ?
             """,
-            (token_hash, now_iso),
+            (token_hash,),
         ).fetchone()
-        return dict(row) if row is not None else None
+        if row is None:
+            return None, "INVALID"
+        if str(row["session_expires_at"]) <= now_iso:
+            conn.execute("DELETE FROM sessions WHERE token_hash = ?", (token_hash,))
+            return None, "EXPIRED"
+        user_dict = dict(row)
+        user_dict.pop("session_expires_at", None)
+        return user_dict, "OK"
+
+
+def get_user_by_session_token(raw_token: str) -> dict[str, Any] | None:
+    """Resolve an active non-expired session token to its owning user."""
+    user, status = resolve_session_token(raw_token)
+    return user if status == "OK" else None
+
+
+def revoke_all_user_sessions(user_id: str) -> int:
+    """Revoke all active Bearer sessions for user_id across all devices."""
+    with get_conn() as conn:
+        cur = conn.execute("DELETE FROM sessions WHERE user_id = ?", (user_id,))
+        return int(cur.rowcount or 0)
 
 
 def get_or_create_demo_user(starter_vocab: list[dict[str, Any]]) -> dict[str, Any]:
