@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HSK Master Studio — Học Tiếng Trung HSK 1–6</title>
+  <meta name="description" content="Phòng học tiếng Trung HSK 1–6 dành cho người Việt: Từ vựng, Ngữ pháp, Flashcard SRS SM-2, Luyện 4 thanh điệu Pinyin, Quiz tự động ôn từ sai và tuân thủ NĐ 13/2023.">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Bỏ qua điều hướng, tới nội dung chính</a>
+
+  <div class="app-shell">
+    <!-- Sidebar Navigation (Desktop rail / Mobile top tabs) -->
+    <aside class="sidebar" aria-label="Điều hướng chính">
+      <div class="brand">
+        <div class="brand-seal" aria-hidden="true">汉</div>
+        <div class="brand-text">
+          <span class="brand-title">HSK Master</span>
+          <span class="brand-subtitle">Học viện Tiếng Trung 1–6</span>
+        </div>
+      </div>
+
+      <nav class="nav-list" role="tablist" aria-label="Các phân hệ học tập">
+        <button type="button" class="nav-item active" role="tab" id="tab-overview" aria-selected="true" aria-controls="panel-overview" data-tab="overview">
+          <span class="nav-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+          </span>
+          <span class="nav-label">Tổng quan &amp; Lộ trình</span>
+        </button>
+
+        <button type="button" class="nav-item" role="tab" id="tab-vocab" aria-selected="false" aria-controls="panel-vocab" data-tab="vocab">
+          <span class="nav-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><line x1="8" y1="7" x2="16" y2="7"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+          </span>
+          <span class="nav-label">Từ vựng &amp; Ngữ pháp</span>
+        </button>
+
+        <button type="button" class="nav-item" role="tab" id="tab-srs" aria-selected="false" aria-controls="panel-srs" data-tab="srs">
+          <span class="nav-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2.5"/><path d="M12 10v4"/><path d="M10 12h4"/></svg>
+          </span>
+          <span class="nav-label">Flashcards SRS</span>
+          <span class="nav-badge" id="nav-due-badge" hidden aria-label="Thẻ cần ôn">0</span>
+        </button>
+
+        <button type="button" class="nav-item" role="tab" id="tab-pinyin" aria-selected="false" aria-controls="panel-pinyin" data-tab="pinyin">
+          <span class="nav-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+          </span>
+          <span class="nav-label">Pinyin &amp; Thanh điệu</span>
+        </button>
+
+        <button type="button" class="nav-item" role="tab" id="tab-quiz" aria-selected="false" aria-controls="panel-quiz" data-tab="quiz">
+          <span class="nav-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          </span>
+          <span class="nav-label">Bài Quiz HSK</span>
+        </button>
+
+        <button type="button" class="nav-item" role="tab" id="tab-progress" aria-selected="false" aria-controls="panel-progress" data-tab="progress">
+          <span class="nav-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          </span>
+          <span class="nav-label">Tiến độ &amp; Quyền riêng tư</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="tone-legend-mini" aria-label="Chú giải màu 4 thanh điệu và thanh nhẹ">
+          <span class="legend-title">Mã thanh điệu</span>
+          <div class="legend-pills">
+            <span class="tone-badge tone-1" title="Thanh 1 — Ngang cao (55)">T1</span>
+            <span class="tone-badge tone-2" title="Thanh 2 — Lên cao (35)">T2</span>
+            <span class="tone-badge tone-3" title="Thanh 3 — Xuống rồi lên (214)">T3</span>
+            <span class="tone-badge tone-4" title="Thanh 4 — Xuống dứt khoát (51)">T4</span>
+            <span class="tone-badge tone-5" title="Thanh nhẹ — Ngắn, nhẹ">T5</span>
+          </div>
+        </div>
+        <button type="button" class="theme-toggle-btn" id="btn-theme-toggle" aria-pressed="false" aria-label="Chuyển đổi giao diện sáng tối">
+          <span class="theme-icon" id="theme-icon" aria-hidden="true">☾</span>
+          <span id="theme-label">Chế độ tối</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="workspace">
+      <!-- Top Header / Auth Bar -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <h1 class="page-heading" id="topbar-title">Tổng quan &amp; Lộ trình HSK 1–6</h1>
+          <span class="page-subtitle" id="topbar-subtitle">Chuẩn giáo trình HSK từ A1 đến C2 · Giọng đọc zh-CN</span>
+        </div>
+
+        <div class="topbar-actions">
+          <div class="speed-control" role="group" aria-label="Tốc độ phát âm tiếng Trung">
+            <span class="speed-label">Phát âm:</span>
+            <button type="button" class="speed-btn" id="btn-speed-slow" data-rate="0.75" aria-pressed="false">0.75× Chậm</button>
+            <button type="button" class="speed-btn active" id="btn-speed-normal" data-rate="1.0" aria-pressed="true">1.0× Chuẩn</button>
+          </div>
+
+          <div class="auth-controls" id="auth-controls-guest">
+            <button type="button" class="btn btn-primary btn-sm" id="btn-header-demo">Vào học ngay (Demo)</button>
+            <button type="button" class="btn btn-outline btn-sm" id="btn-header-auth">Đăng nhập / Đăng ký</button>
+          </div>
+
+          <div class="auth-controls" id="auth-controls-user" hidden>
+            <div class="user-pill">
+              <span class="user-avatar" id="header-user-avatar" aria-hidden="true">H</span>
+              <div class="user-meta">
+                <span class="user-name" id="header-user-name"></span>
+                <span class="user-sub" id="header-user-sub"></span>
+              </div>
+            </div>
+            <button type="button" class="btn btn-ghost btn-sm" id="btn-logout">Đăng xuất</button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Guest Onboarding Banner -->
+      <section class="onboarding-banner" id="onboarding-banner" aria-label="Bắt đầu học nhanh">
+        <div class="onboarding-copy">
+          <span class="onboarding-eyebrow">PHÒNG HỌC TIẾNG TRUNG THÔNG MINH</span>
+          <h2>Bắt đầu hành trình chinh phục HSK 1–6 ngay hôm nay</h2>
+          <p>Trải nghiệm ngay bộ flashcard SRS thuật toán SM-2, 60 từ vựng trọng tâm có phát âm chuẩn Bắc Kinh, 12 cấu trúc ngữ pháp cốt lõi và bài kiểm tra tự động ôn lại từ sai.</p>
+        </div>
+        <div class="onboarding-actions">
+          <button type="button" class="btn btn-primary btn-lg" id="btn-banner-demo">Vào học ngay (Tài khoản Demo)</button>
+          <button type="button" class="btn btn-outline btn-lg" id="btn-banner-auth">Tạo tài khoản riêng</button>
+        </div>
+      </section>
+
+      <!-- Main Content Panels -->
+      <main id="main-content" class="main-content">
+
+        <!-- TAB 1: OVERVIEW & ROADMAP -->
+        <section class="tab-panel active" id="panel-overview" role="tabpanel" aria-labelledby="tab-overview">
+          <div class="kpi-grid" id="overview-kpis" aria-label="Chỉ số học tập tổng quan">
+            <article class="kpi-card">
+              <span class="kpi-label">Từ vựng đã thuộc</span>
+              <strong class="kpi-value" id="kpi-learned">0 / 60</strong>
+              <span class="kpi-hint" id="kpi-enrolled-hint">0 từ đang ôn trong SRS</span>
+            </article>
+            <article class="kpi-card kpi-accent-vermilion">
+              <span class="kpi-label">Thẻ SRS cần ôn hôm nay</span>
+              <strong class="kpi-value" id="kpi-due">0</strong>
+              <button type="button" class="kpi-link" id="btn-kpi-goto-srs">Mở phiên ôn tập →</button>
+            </article>
+            <article class="kpi-card kpi-accent-jade">
+              <span class="kpi-label">Chuỗi ngày học</span>
+              <strong class="kpi-value" id="kpi-streak">0 ngày</strong>
+              <span class="kpi-hint" id="kpi-reviews-hint">0 lượt ôn tập đã hoàn thành</span>
+            </article>
+            <article class="kpi-card">
+              <span class="kpi-label">Điểm Quiz trung bình</span>
+              <strong class="kpi-value" id="kpi-quiz-avg">0%</strong>
+              <span class="kpi-hint" id="kpi-quiz-count">0 lượt làm bài kiểm tra</span>
+            </article>
+          </div>
+
+          <div class="section-header">
+            <div>
+              <h2>Lộ trình 6 Cấp độ HSK (A1 → C2)</h2>
+              <p class="section-desc">Chọn bất kỳ cấp độ nào để học từ vựng, ôn Flashcard SRS hoặc làm bài kiểm tra nhanh.</p>
+            </div>
+          </div>
+
+          <div class="levels-grid" id="levels-grid" aria-live="polite">
+            <!-- Populated safely via DOM createElement -->
+          </div>
+        </section>
+
+        <!-- TAB 2: VOCABULARY & GRAMMAR -->
+        <section class="tab-panel" id="panel-vocab" role="tabpanel" aria-labelledby="tab-vocab" hidden>
+          <div class="filter-bar">
+            <div class="level-pills" id="vocab-level-pills" role="group" aria-label="Lọc theo cấp độ HSK">
+              <button type="button" class="pill-btn active" data-level="1">HSK 1</button>
+              <button type="button" class="pill-btn" data-level="2">HSK 2</button>
+              <button type="button" class="pill-btn" data-level="3">HSK 3</button>
+              <button type="button" class="pill-btn" data-level="4">HSK 4</button>
+              <button type="button" class="pill-btn" data-level="5">HSK 5</button>
+              <button type="button" class="pill-btn" data-level="6">HSK 6</button>
+              <button type="button" class="pill-btn" data-level="all">Tất cả (60)</button>
+            </div>
+
+            <div class="search-wrap">
+              <label for="vocab-search-input" class="sr-only">Tìm kiếm từ vựng theo chữ Hán, Pinyin hoặc nghĩa tiếng Việt</label>
+              <input type="search" id="vocab-search-input" class="input-control search-input" placeholder="Tìm chữ Hán, Pinyin (vd: ni3 hao3) hoặc nghĩa Việt..." maxlength="100">
+            </div>
+          </div>
+
+          <!-- Collapsible Grammar Panel -->
+          <div class="grammar-drawer">
+            <button type="button" class="grammar-toggle" id="btn-toggle-grammar" aria-expanded="false" aria-controls="grammar-panel-body">
+              <span class="grammar-toggle-title">
+                <span class="badge badge-jade">Ngữ pháp</span>
+                <span id="grammar-drawer-label">Ngữ pháp trọng tâm cấp độ này</span>
+              </span>
+              <span class="grammar-toggle-caret" id="grammar-caret" aria-hidden="true">▾</span>
+            </button>
+            <div class="grammar-body" id="grammar-panel-body" hidden>
+              <div class="grammar-grid" id="grammar-list">
+                <!-- Populated via DOM createElement -->
+              </div>
+            </div>
+          </div>
+
+          <div class="vocab-meta-bar">
+            <span id="vocab-result-count" class="muted-text">Đang tải từ vựng...</span>
+          </div>
+
+          <div class="vocab-grid" id="vocab-grid" aria-live="polite">
+            <!-- Populated safely via DOM createElement -->
+          </div>
+        </section>
+
+        <!-- TAB 3: SRS FLASHCARDS (SM-2) -->
+        <section class="tab-panel" id="panel-srs" role="tabpanel" aria-labelledby="tab-srs" hidden>
+          <div class="srs-toolbar">
+            <div class="srs-filters">
+              <label for="srs-level-select" class="field-label-inline">Lọc cấp độ:</label>
+              <select id="srs-level-select" class="input-control select-sm" aria-label="Lọc thẻ SRS theo cấp độ HSK">
+                <option value="">Tất cả cấp độ</option>
+                <option value="1">HSK 1</option>
+                <option value="2">HSK 2</option>
+                <option value="3">HSK 3</option>
+                <option value="4">HSK 4</option>
+                <option value="5">HSK 5</option>
+                <option value="6">HSK 6</option>
+              </select>
+
+              <label class="checkbox-inline">
+                <input type="checkbox" id="srs-hint-pinyin">
+                <span>Hiện gợi ý Pinyin mặt trước</span>
+              </label>
+            </div>
+
+            <div class="srs-progress-pill" id="srs-queue-status" aria-live="polite">0 thẻ cần ôn</div>
+          </div>
+
+          <!-- Feedback banner after rating -->
+          <div class="srs-feedback-banner" id="srs-feedback-banner" role="status" aria-live="polite" hidden></div>
+
+          <!-- Empty / Guest / Done State -->
+          <div class="empty-state-card" id="srs-empty-state" hidden>
+            <div class="empty-seal" aria-hidden="true">复</div>
+            <h2 id="srs-empty-title">Chưa có thẻ cần ôn tập</h2>
+            <p id="srs-empty-desc">Hãy thêm từ vựng vào bộ ôn tập SRS hoặc kích hoạt tài khoản Demo để bắt đầu.</p>
+            <div class="empty-actions" id="srs-empty-actions"></div>
+          </div>
+
+          <!-- Active 3D Flashcard Stage -->
+          <div class="srs-stage" id="srs-stage" hidden>
+            <div class="srs-progress-track" aria-hidden="true">
+              <div class="srs-progress-fill" id="srs-progress-fill"></div>
+            </div>
+
+            <div class="flashcard-scene">
+              <div class="flashcard" id="srs-flashcard" tabindex="0" role="button" aria-pressed="false" aria-label="Thẻ Flashcard. Nhấn Space hoặc Enter để lật thẻ xem đáp án.">
+                <!-- Front Face -->
+                <div class="flashcard-face flashcard-front">
+                  <div class="fc-header">
+                    <span class="badge badge-vermilion" id="fc-front-level">HSK 1</span>
+                    <button type="button" class="btn-icon-audio" id="btn-fc-audio-front" aria-label="Nghe phát âm tiếng Trung (phím A)">
+                      <span aria-hidden="true">🔊</span> Nghe [A]
+                    </button>
+                  </div>
+                  <div class="fc-front-body">
+                    <div class="hanzi-flashcard" id="fc-front-hanzi" lang="zh-CN"></div>
+                    <div class="fc-front-hint" id="fc-front-pinyin-hint" hidden></div>
+                  </div>
+                  <div class="fc-footer-hint">Nhấn phím <kbd>Space</kbd> hoặc chạm vào thẻ để lật mặt sau</div>
+                </div>
+
+                <!-- Back Face -->
+                <div class="flashcard-face flashcard-back">
+                  <div class="fc-header">
+                    <span class="badge badge-jade" id="fc-back-level">HSK 1</span>
+                    <span class="fc-sm2-meta" id="fc-sm2-meta"></span>
+                    <button type="button" class="btn-icon-audio" id="btn-fc-audio-back" aria-label="Nghe phát âm từ này">
+                      <span aria-hidden="true">🔊</span> Nghe
+                    </button>
+                  </div>
+
+                  <div class="fc-back-body">
+                    <div class="fc-back-top">
+                      <span class="hanzi-back" id="fc-back-hanzi" lang="zh-CN"></span>
+                      <div class="fc-back-pinyin-wrap" id="fc-back-pinyin"></div>
+                    </div>
+
+                    <div class="fc-back-meaning" id="fc-back-meaning"></div>
+
+                    <div class="fc-example-box">
+                      <div class="fc-example-row">
+                        <span class="fc-example-zh" id="fc-example-zh" lang="zh-CN"></span>
+                        <button type="button" class="btn-mini-audio" id="btn-fc-audio-example" aria-label="Nghe câu ví dụ">🔊</button>
+                      </div>
+                      <div class="fc-example-pinyin" id="fc-example-pinyin"></div>
+                      <div class="fc-example-vi" id="fc-example-vi"></div>
+                    </div>
+
+                    <div class="fc-tip-box" id="fc-tip-box" hidden>
+                      <strong>Mẹo ngữ pháp: </strong>
+                      <span id="fc-tip-text"></span>
+                    </div>
+
+                    <div class="fc-note-box" id="fc-note-box" hidden>
+                      <strong>Ghi chú cá nhân: </strong>
+                      <span id="fc-note-text"></span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Controls & SM-2 Rating Buttons -->
+            <div class="srs-controls">
+              <button type="button" class="btn btn-outline" id="btn-srs-flip">Lật thẻ [Space]</button>
+
+              <div class="srs-rating-grid" id="srs-rating-grid" role="group" aria-label="Đánh giá mức độ ghi nhớ SM-2">
+                <button type="button" class="rate-btn rate-again" data-quality="1" id="btn-rate-1">
+                  <span class="rate-key">1</span>
+                  <span class="rate-title">Quên</span>
+                  <span class="rate-sub">q=1 · Lặp lại</span>
+                </button>
+                <button type="button" class="rate-btn rate-hard" data-quality="3" id="btn-rate-2">
+                  <span class="rate-key">2</span>
+                  <span class="rate-title">Khó</span>
+                  <span class="rate-sub">q=3 · Ôn sớm</span>
+                </button>
+                <button type="button" class="rate-btn rate-good" data-quality="4" id="btn-rate-3">
+                  <span class="rate-key">3</span>
+                  <span class="rate-title">Tốt</span>
+                  <span class="rate-sub">q=4 · Chuẩn SM-2</span>
+                </button>
+                <button type="button" class="rate-btn rate-easy" data-quality="5" id="btn-rate-4">
+                  <span class="rate-key">4</span>
+                  <span class="rate-title">Dễ</span>
+                  <span class="rate-sub">q=5 · Giãn nhanh</span>
+                </button>
+              </div>
+
+              <p class="kbd-legend" aria-label="Phím tắt Flashcard">
+                Phím tắt: <kbd>Space</kbd> Lật thẻ · <kbd>A</kbd> Nghe phát âm · <kbd>1</kbd> Quên · <kbd>2</kbd> Khó · <kbd>3</kbd> Tốt · <kbd>4</kbd> Dễ
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 4: PINYIN & 4 TONES STUDIO -->
+        <section class="tab-panel" id="panel-pinyin" role="tabpanel" aria-labelledby="tab-pinyin" hidden>
+          <div class="section-header">
+            <div>
+              <h2>Biểu đồ 4 Thanh điệu Tiếng Phổ thông &amp; Thanh nhẹ</h2>
+              <p class="section-desc">Nhấn vào từng thẻ thanh điệu để nghe phát âm mẫu và quan sát đường nét cao độ (thang 5 mức Triệu Nguyên Nhiệm).</p>
+            </div>
+          </div>
+
+          <!-- Interactive SVG Pitch Contour Cards -->
+          <div class="tones-grid">
+            <button type="button" class="tone-card tone-card-1" data-tone-sample="妈" data-tone-label="mā (Thanh 1)" aria-label="Nghe ví dụ Thanh 1: mā (妈 - mẹ), cao độ 55 ngang cao">
+              <div class="tone-card-head">
+                <span class="tone-badge tone-1">T1 · Thanh 1</span>
+                <span class="tone-pitch-code">55 · Ngang cao</span>
+              </div>
+              <svg class="pitch-svg" viewBox="0 0 140 84" aria-hidden="true">
+                <line x1="22" y1="14" x2="126" y2="14" class="pitch-grid"/>
+                <line x1="22" y1="28" x2="126" y2="28" class="pitch-grid"/>
+                <line x1="22" y1="42" x2="126" y2="42" class="pitch-grid"/>
+                <line x1="22" y1="56" x2="126" y2="56" class="pitch-grid"/>
+                <line x1="22" y1="70" x2="126" y2="70" class="pitch-grid"/>
+                <text x="8" y="18" class="pitch-axis">5</text>
+                <text x="8" y="46" class="pitch-axis">3</text>
+                <text x="8" y="74" class="pitch-axis">1</text>
+                <path d="M 30 16 L 118 16" class="pitch-line pitch-line-1"/>
+                <circle cx="30" cy="16" r="4" class="pitch-dot pitch-dot-1"/>
+                <circle cx="118" cy="16" r="4" class="pitch-dot pitch-dot-1"/>
+              </svg>
+              <div class="tone-example">
+                <span class="tone-ex-hanzi" lang="zh-CN">妈</span>
+                <span class="tone-ex-pinyin tone-text-1">mā</span>
+                <span class="tone-ex-vi">mẹ · 🔊 Nghe</span>
+              </div>
+            </button>
+
+            <button type="button" class="tone-card tone-card-2" data-tone-sample="麻" data-tone-label="má (Thanh 2)" aria-label="Nghe ví dụ Thanh 2: má (麻 - cây gai), cao độ 35 lên cao">
+              <div class="tone-card-head">
+                <span class="tone-badge tone-2">T2 · Thanh 2</span>
+                <span class="tone-pitch-code">35 · Lên cao</span>
+              </div>
+              <svg class="pitch-svg" viewBox="0 0 140 84" aria-hidden="true">
+                <line x1="22" y1="14" x2="126" y2="14" class="pitch-grid"/>
+                <line x1="22" y1="28" x2="126" y2="28" class="pitch-grid"/>
+                <line x1="22" y1="42" x2="126" y2="42" class="pitch-grid"/>
+                <line x1="22" y1="56" x2="126" y2="56" class="pitch-grid"/>
+                <line x1="22" y1="70" x2="126" y2="70" class="pitch-grid"/>
+                <text x="8" y="18" class="pitch-axis">5</text>
+                <text x="8" y="46" class="pitch-axis">3</text>
+                <text x="8" y="74" class="pitch-axis">1</text>
+                <path d="M 30 42 Q 74 34 118 16" class="pitch-line pitch-line-2"/>
+                <circle cx="30" cy="42" r="4" class="pitch-dot pitch-dot-2"/>
+                <circle cx="118" cy="16" r="4" class="pitch-dot pitch-dot-2"/>
+              </svg>
+              <div class="tone-example">
+                <span class="tone-ex-hanzi" lang="zh-CN">麻</span>
+                <span class="tone-ex-pinyin tone-text-2">má</span>
+                <span class="tone-ex-vi">cây gai · 🔊 Nghe</span>
+              </div>
+            </button>
+
+            <button type="button" class="tone-card tone-card-3" data-tone-sample="马" data-tone-label="mǎ (Thanh 3)" aria-label="Nghe ví dụ Thanh 3: mǎ (马 - con ngựa), cao độ 214 xuống rồi lên">
+              <div class="tone-card-head">
+                <span class="tone-badge tone-3">T3 · Thanh 3</span>
+                <span class="tone-pitch-code">214 · Xuống rồi lên</span>
+              </div>
+              <svg class="pitch-svg" viewBox="0 0 140 84" aria-hidden="true">
+                <line x1="22" y1="14" x2="126" y2="14" class="pitch-grid"/>
+                <line x1="22" y1="28" x2="126" y2="28" class="pitch-grid"/>
+                <line x1="22" y1="42" x2="126" y2="42" class="pitch-grid"/>
+                <line x1="22" y1="56" x2="126" y2="56" class="pitch-grid"/>
+                <line x1="22" y1="70" x2="126" y2="70" class="pitch-grid"/>
+                <text x="8" y="18" class="pitch-axis">5</text>
+                <text x="8" y="46" class="pitch-axis">3</text>
+                <text x="8" y="74" class="pitch-axis">1</text>
+                <path d="M 30 56 Q 62 74 82 64 T 118 28" class="pitch-line pitch-line-3"/>
+                <circle cx="30" cy="56" r="4" class="pitch-dot pitch-dot-3"/>
+                <circle cx="118" cy="28" r="4" class="pitch-dot pitch-dot-3"/>
+              </svg>
+              <div class="tone-example">
+                <span class="tone-ex-hanzi" lang="zh-CN">马</span>
+                <span class="tone-ex-pinyin tone-text-3">mǎ</span>
+                <span class="tone-ex-vi">con ngựa · 🔊 Nghe</span>
+              </div>
+            </button>
+
+            <button type="button" class="tone-card tone-card-4" data-tone-sample="骂" data-tone-label="mà (Thanh 4)" aria-label="Nghe ví dụ Thanh 4: mà (骂 - mắng), cao độ 51 xuống dứt khoát">
+              <div class="tone-card-head">
+                <span class="tone-badge tone-4">T4 · Thanh 4</span>
+                <span class="tone-pitch-code">51 · Xuống mạnh</span>
+              </div>
+              <svg class="pitch-svg" viewBox="0 0 140 84" aria-hidden="true">
+                <line x1="22" y1="14" x2="126" y2="14" class="pitch-grid"/>
+                <line x1="22" y1="28" x2="126" y2="28" class="pitch-grid"/>
+                <line x1="22" y1="42" x2="126" y2="42" class="pitch-grid"/>
+                <line x1="22" y1="56" x2="126" y2="56" class="pitch-grid"/>
+                <line x1="22" y1="70" x2="126" y2="70" class="pitch-grid"/>
+                <text x="8" y="18" class="pitch-axis">5</text>
+                <text x="8" y="46" class="pitch-axis">3</text>
+                <text x="8" y="74" class="pitch-axis">1</text>
+                <path d="M 30 16 L 118 70" class="pitch-line pitch-line-4"/>
+                <circle cx="30" cy="16" r="4" class="pitch-dot pitch-dot-4"/>
+                <circle cx="118" cy="70" r="4" class="pitch-dot pitch-dot-4"/>
+              </svg>
+              <div class="tone-example">
+                <span class="tone-ex-hanzi" lang="zh-CN">骂</span>
+                <span class="tone-ex-pinyin tone-text-4">mà</span>
+                <span class="tone-ex-vi">mắng · 🔊 Nghe</span>
+              </div>
+            </button>
+
+            <button type="button" class="tone-card tone-card-5" data-tone-sample="吗" data-tone-label="ma (Thanh nhẹ)" aria-label="Nghe ví dụ Thanh nhẹ: ma (吗 - trợ từ nghi vấn)">
+              <div class="tone-card-head">
+                <span class="tone-badge tone-5">T5 · Thanh nhẹ</span>
+                <span class="tone-pitch-code">Ngắn &amp; nhẹ</span>
+              </div>
+              <svg class="pitch-svg" viewBox="0 0 140 84" aria-hidden="true">
+                <line x1="22" y1="14" x2="126" y2="14" class="pitch-grid"/>
+                <line x1="22" y1="28" x2="126" y2="28" class="pitch-grid"/>
+                <line x1="22" y1="42" x2="126" y2="42" class="pitch-grid"/>
+                <line x1="22" y1="56" x2="126" y2="56" class="pitch-grid"/>
+                <line x1="22" y1="70" x2="126" y2="70" class="pitch-grid"/>
+                <text x="8" y="18" class="pitch-axis">5</text>
+                <text x="8" y="46" class="pitch-axis">3</text>
+                <text x="8" y="74" class="pitch-axis">1</text>
+                <circle cx="74" cy="42" r="6" class="pitch-dot pitch-dot-5"/>
+                <line x1="56" y1="42" x2="92" y2="42" class="pitch-line pitch-line-5" stroke-dasharray="4 4"/>
+              </svg>
+              <div class="tone-example">
+                <span class="tone-ex-hanzi" lang="zh-CN">吗</span>
+                <span class="tone-ex-pinyin tone-text-5">ma</span>
+                <span class="tone-ex-vi">không? · 🔊 Nghe</span>
+              </div>
+            </button>
+          </div>
+
+          <div class="pinyin-two-col">
+            <!-- Live Pinyin Converter -->
+            <article class="studio-card">
+              <h3>Bộ chuyển đổi Pinyin có dấu trực tiếp</h3>
+              <p class="card-desc">Nhập Pinyin kèm số thanh 1–5 (dùng <code>v</code> hoặc <code>u:</code> cho <code>ü</code>). Áp dụng chuẩn ưu tiên <code>a &gt; o &gt; e</code>, <code>iu → ú</code>, <code>ui → ì</code>.</p>
+
+              <form id="pinyin-converter-form" class="pinyin-form">
+                <label for="pinyin-input" class="sr-only">Nhập chuỗi Pinyin số</label>
+                <div class="pinyin-input-row">
+                  <input type="text" id="pinyin-input" class="input-control" value="ni3 hao3 lv4 cha2 liu2 shui3 ma5" placeholder="Ví dụ: ni3 hao3, xue2 xi2, liu2, dui4, lv4" maxlength="2000">
+                  <button type="submit" class="btn btn-primary" id="btn-convert-pinyin">Chuyển đổi</button>
+                </div>
+              </form>
+
+              <div class="preset-chips" aria-label="Mẫu Pinyin thử nhanh">
+                <span class="muted-text">Thử nhanh:</span>
+                <button type="button" class="chip-btn" data-preset="ni3 hao3">ni3 hao3</button>
+                <button type="button" class="chip-btn" data-preset="xue2 xi2">xue2 xi2</button>
+                <button type="button" class="chip-btn" data-preset="liu2 shui3">liu2 shui3</button>
+                <button type="button" class="chip-btn" data-preset="dui4 bu5 qi3">dui4 bu5 qi3</button>
+                <button type="button" class="chip-btn" data-preset="lv4 cha2">lv4 cha2</button>
+              </div>
+
+              <div class="converter-output" id="pinyin-output-box" aria-live="polite">
+                <div class="converter-output-head">
+                  <span class="muted-text">Kết quả Unicode NFC</span>
+                  <button type="button" class="btn btn-ghost btn-xs" id="btn-copy-pinyin">Sao chép</button>
+                </div>
+                <div class="converter-result-line" id="pinyin-result-display"></div>
+                <div class="converter-badges" id="pinyin-result-badges"></div>
+              </div>
+            </article>
+
+            <!-- Interactive Tone Listening Mini-Drill -->
+            <article class="studio-card">
+              <div class="drill-header">
+                <div>
+                  <h3>Luyện Nghe &amp; Đoán Thanh điệu</h3>
+                  <p class="card-desc">Nghe phát âm tiếng Trung rồi chọn đúng thanh điệu (T1–T4).</p>
+                </div>
+                <div class="drill-score-pill" id="drill-score-pill" aria-live="polite">Đúng: 0 / 0</div>
+              </div>
+
+              <div class="drill-stage">
+                <div class="drill-prompt-box">
+                  <button type="button" class="btn btn-primary" id="btn-drill-play">🔊 Nghe âm tiết</button>
+                  <button type="button" class="btn btn-outline btn-sm" id="btn-drill-reveal-hint">Hiện gợi ý chữ Hán</button>
+                </div>
+                <div class="drill-clue" id="drill-clue" aria-live="polite"></div>
+
+                <div class="drill-options" id="drill-options" role="group" aria-label="Chọn thanh điệu đúng">
+                  <button type="button" class="drill-opt-btn tone-1" data-tone="1"><strong>T1</strong><span>Thanh 1 (55)</span></button>
+                  <button type="button" class="drill-opt-btn tone-2" data-tone="2"><strong>T2</strong><span>Thanh 2 (35)</span></button>
+                  <button type="button" class="drill-opt-btn tone-3" data-tone="3"><strong>T3</strong><span>Thanh 3 (214)</span></button>
+                  <button type="button" class="drill-opt-btn tone-4" data-tone="4"><strong>T4</strong><span>Thanh 4 (51)</span></button>
+                </div>
+
+                <div class="drill-feedback" id="drill-feedback" role="status" aria-live="polite" hidden></div>
+                <div class="drill-footer">
+                  <button type="button" class="btn btn-outline btn-sm" id="btn-drill-next">Câu tiếp theo →</button>
+                </div>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <!-- TAB 5: HSK QUIZ -->
+        <section class="tab-panel" id="panel-quiz" role="tabpanel" aria-labelledby="tab-quiz" hidden>
+          <div class="quiz-toolbar">
+            <div class="quiz-controls-left">
+              <label for="quiz-level-select" class="field-label-inline">Chọn cấp độ:</label>
+              <select id="quiz-level-select" class="input-control select-sm">
+                <option value="1">HSK 1 — Nhập môn (A1)</option>
+                <option value="2">HSK 2 — Sơ cấp (A2)</option>
+                <option value="3">HSK 3 — Trung sơ cấp (B1)</option>
+                <option value="4">HSK 4 — Trung cấp (B2)</option>
+                <option value="5">HSK 5 — Trung cao cấp (C1)</option>
+                <option value="6">HSK 6 — Cao cấp (C2)</option>
+              </select>
+
+              <label for="quiz-limit-select" class="field-label-inline">Số câu:</label>
+              <select id="quiz-limit-select" class="input-control select-sm">
+                <option value="5" selected>5 câu</option>
+                <option value="3">3 câu</option>
+                <option value="10">10 câu (tối đa)</option>
+              </select>
+
+              <button type="button" class="btn btn-primary" id="btn-start-quiz">Tạo đề Quiz mới</button>
+            </div>
+            <span class="muted-text" id="quiz-progress-text"></span>
+          </div>
+
+          <div id="quiz-container" aria-live="polite">
+            <!-- Populated safely via DOM createElement -->
+          </div>
+
+          <div id="quiz-submit-bar" class="quiz-submit-bar" hidden>
+            <button type="button" class="btn btn-primary btn-lg" id="btn-submit-quiz">Nộp bài &amp; Chấm điểm</button>
+          </div>
+
+          <div id="quiz-results" class="quiz-results" aria-live="polite" hidden>
+            <!-- Populated safely via DOM createElement -->
+          </div>
+        </section>
+
+        <!-- TAB 6: PROGRESS & PRIVACY (DECREE 13/2023) -->
+        <section class="tab-panel" id="panel-progress" role="tabpanel" aria-labelledby="tab-progress" hidden>
+          <div class="empty-state-card" id="progress-guest-state" hidden>
+            <div class="empty-seal" aria-hidden="true">私</div>
+            <h2>Đăng nhập để xem tiến độ &amp; quản lý quyền riêng tư</h2>
+            <p>Theo dõi mức độ thông thạo HSK 1–6, kiểm soát dữ liệu cá nhân theo Nghị định 13/2023/NĐ-CP và xuất dữ liệu bất cứ lúc nào.</p>
+            <div class="empty-actions">
+              <button type="button" class="btn btn-primary" id="btn-progress-demo">Vào học ngay (Demo)</button>
+              <button type="button" class="btn btn-outline" id="btn-progress-auth">Đăng nhập / Đăng ký</button>
+            </div>
+          </div>
+
+          <div id="progress-authenticated" hidden>
+            <div class="section-header">
+              <div>
+                <h2>Biểu đồ Thông thạo HSK 1–6</h2>
+                <p class="section-desc">Thống kê trực tiếp từ lịch sử ôn tập SRS SM-2 và các bài Quiz đã hoàn thành.</p>
+              </div>
+              <button type="button" class="btn btn-outline btn-sm" id="btn-refresh-progress">Làm mới số liệu</button>
+            </div>
+
+            <div class="progress-summary-grid" id="progress-summary-grid"></div>
+
+            <article class="studio-card mastery-chart-card">
+              <h3>Mức độ thông thạo từng cấp độ</h3>
+              <div class="mastery-bars" id="mastery-bars-container"></div>
+            </article>
+
+            <!-- Decree 13/2023 Privacy Panel -->
+            <div class="section-header privacy-section-head">
+              <div>
+                <h2>Quyền riêng tư &amp; Bảo vệ Dữ liệu Cá nhân (NĐ 13/2023/NĐ-CP)</h2>
+                <p class="section-desc">Số điện thoại luôn được ẩn mặc định; mọi lượt xem đầy đủ đều được ghi nhận vào nhật ký kiểm toán bất biến.</p>
+              </div>
+            </div>
+
+            <div class="privacy-grid">
+              <!-- Masked Phone & Audited Reveal -->
+              <article class="studio-card">
+                <span class="badge badge-jade">Ẩn danh PII</span>
+                <h3>Số điện thoại tài khoản</h3>
+                <div class="phone-display-box">
+                  <span class="phone-label">Trạng thái hiện tại:</span>
+                  <strong class="phone-value" id="privacy-phone-display">Chưa cung cấp</strong>
+                </div>
+                <div class="audit-receipt" id="privacy-audit-receipt" hidden></div>
+
+                <form id="reveal-phone-form" class="privacy-form">
+                  <label for="reveal-reason-input" class="field-label">Lý do xem đầy đủ số điện thoại (bắt buộc ghi Audit Log):</label>
+                  <input type="text" id="reveal-reason-input" class="input-control" value="Kiểm tra số điện thoại nhận thông báo ôn tập" minlength="3" maxlength="300" required>
+                  <div class="privacy-btn-row">
+                    <button type="submit" class="btn btn-primary" id="btn-reveal-phone">Xem đầy đủ SĐT (Ghi Audit Log)</button>
+                    <button type="button" class="btn btn-ghost btn-sm" id="btn-hide-phone" hidden>Ẩn lại</button>
+                  </div>
+                </form>
+              </article>
+
+              <!-- Data Export & Right to Erasure -->
+              <article class="studio-card">
+                <span class="badge badge-vermilion">Quyền chủ thể dữ liệu</span>
+                <h3>Xuất dữ liệu &amp; Xóa tài khoản</h3>
+                <p class="card-desc">Bạn có quyền tải về bản sao toàn bộ hồ sơ, thẻ SRS, ghi chú, lịch sử Quiz và nhật ký kiểm toán dưới định dạng JSON (không bao gồm mật khẩu).</p>
+
+                <div class="privacy-action-block">
+                  <button type="button" class="btn btn-outline" id="btn-export-data">⬇ Xuất toàn bộ dữ liệu (.json)</button>
+                  <p class="muted-text" id="export-status-text"></p>
+                </div>
+
+                <hr class="divider">
+
+                <div class="danger-zone">
+                  <h4>Vùng nguy hiểm — Quyền xóa dữ liệu</h4>
+                  <p class="card-desc">Xóa vĩnh viễn tài khoản và toàn bộ thẻ SRS, ghi chú cá nhân, điểm Quiz, phiên đăng nhập. Không thể hoàn tác.</p>
+                  <button type="button" class="btn btn-danger" id="btn-open-delete-modal">Xóa tài khoản &amp; toàn bộ dữ liệu</button>
+                </div>
+              </article>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- Auth Modal (Login / Register) -->
+  <div class="modal-backdrop" id="auth-modal-backdrop" hidden>
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
+      <div class="modal-head">
+        <h2 id="auth-modal-title">Tài khoản HSK Master</h2>
+        <button type="button" class="modal-close-btn" id="btn-close-auth-modal" aria-label="Đóng hộp thoại">✕</button>
+      </div>
+
+      <div class="modal-tabs" role="tablist" aria-label="Chọn đăng nhập hoặc đăng ký">
+        <button type="button" class="modal-tab active" role="tab" id="modal-tab-login" aria-selected="true" data-mode="login">Đăng nhập</button>
+        <button type="button" class="modal-tab" role="tab" id="modal-tab-register" aria-selected="false" data-mode="register">Đăng ký mới</button>
+      </div>
+
+      <div class="form-error" id="auth-form-error" role="alert" hidden></div>
+
+      <!-- Login Form -->
+      <form id="login-form" class="modal-form">
+        <div class="field-group">
+          <label for="login-email" class="field-label">Email</label>
+          <input type="email" id="login-email" class="input-control" required autocomplete="email" placeholder="learner@example.com">
+        </div>
+        <div class="field-group">
+          <label for="login-password" class="field-label">Mật khẩu</label>
+          <input type="password" id="login-password" class="input-control" required autocomplete="current-password" placeholder="Nhập mật khẩu của bạn">
+        </div>
+        <button type="submit" class="btn btn-primary btn-block" id="btn-login-submit">Đăng nhập</button>
+      </form>
+
+      <!-- Register Form -->
+      <form id="register-form" class="modal-form" hidden>
+        <div class="field-group">
+          <label for="reg-name" class="field-label">Tên hiển thị</label>
+          <input type="text" id="reg-name" class="input-control" required minlength="1" maxlength="80" placeholder="Ví dụ: Minh Nguyễn">
+        </div>
+        <div class="field-group">
+          <label for="reg-email" class="field-label">Email</label>
+          <input type="email" id="reg-email" class="input-control" required autocomplete="email" placeholder="learner@example.com">
+        </div>
+        <div class="field-group">
+          <label for="reg-password" class="field-label">Mật khẩu (tối thiểu 8 ký tự)</label>
+          <input type="password" id="reg-password" class="input-control" required minlength="8" maxlength="128" autocomplete="new-password" placeholder="Tối thiểu 8 ký tự">
+        </div>
+        <div class="field-group">
+          <label for="reg-phone" class="field-label">Số điện thoại (tùy chọn — luôn được che theo NĐ 13/2023)</label>
+          <input type="tel" id="reg-phone" class="input-control" maxlength="20" placeholder="0912345678">
+        </div>
+        <button type="submit" class="btn btn-primary btn-block" id="btn-register-submit">Tạo tài khoản &amp; Bắt đầu học</button>
+      </form>
+
+      <div class="modal-divider"><span>hoặc</span></div>
+      <button type="button" class="btn btn-outline btn-block" id="btn-modal-demo">Dùng thử ngay với Tài khoản Demo</button>
+    </div>
+  </div>
+
+  <!-- Delete Account Confirmation Modal -->
+  <div class="modal-backdrop" id="delete-modal-backdrop" hidden>
+    <div class="modal-dialog modal-danger" role="dialog" aria-modal="true" aria-labelledby="delete-modal-title">
+      <div class="modal-head">
+        <h2 id="delete-modal-title">Xác nhận xóa vĩnh viễn tài khoản</h2>
+        <button type="button" class="modal-close-btn" id="btn-close-delete-modal" aria-label="Đóng hộp thoại">✕</button>
+      </div>
+      <p class="card-desc">Hành động này sẽ xóa ngay lập tức tài khoản, toàn bộ thẻ SRS SM-2, ghi chú học tập, lịch sử Quiz và nhật ký kiểm toán. Phiên đăng nhập hiện tại sẽ bị hủy.</p>
+      <div class="field-group">
+        <label for="delete-confirm-input" class="field-label">Nhập chính xác chữ <strong>XOA</strong> để xác nhận:</label>
+        <input type="text" id="delete-confirm-input" class="input-control" placeholder="XOA" autocomplete="off">
+      </div>
+      <div class="form-error" id="delete-form-error" role="alert" hidden></div>
+      <div class="modal-actions-row">
+        <button type="button" class="btn btn-outline" id="btn-cancel-delete">Hủy bỏ</button>
+        <button type="button" class="btn btn-danger" id="btn-confirm-delete">Xóa vĩnh viễn</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div class="toast-region" id="toast-region" role="status" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="app.js" defer></script>
+</body>
+</html>

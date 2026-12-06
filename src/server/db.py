@@ -1,0 +1,671 @@
+"""SQLite persistence layer for HSK Master Webapp.
+
+Security & Performance invariants:
+- WAL journal mode + PRAGMA foreign_keys = ON on every connection.
+- Composite index idx_srs_user_level_due(user_id, hsk_level, due_at) for <50ms due queries.
+- Strict per-user scoping: every learner query filters by authenticated user_id (zero IDOR).
+- Raw Bearer session tokens are NEVER persisted (SHA-256 token_hash only).
+- Atomic account deletion removes all user data across all 7 tables.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import sqlite3
+from collections.abc import Generator
+from contextlib import contextmanager
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+from typing import Any
+
+from src.server.hsk_core import sm2_next_review, utc_now_iso
+from src.server.security import (
+    generate_id,
+    generate_session_token,
+    hash_password,
+    hash_session_token,
+    mask_phone_overview,
+)
+
+DEFAULT_DB_PATH = Path("/home/antigravity/hsk-master-webapp/data/hsk_master.db")
+SESSION_TTL_DAYS = 30
+
+_SCHEMA_SQL = """
+CREATE TABLE IF NOT EXISTS users (
+    id TEXT PRIMARY KEY,
+    email TEXT NOT NULL UNIQUE,
+    password_hash TEXT NOT NULL,
+    password_salt TEXT NOT NULL,
+    display_name TEXT NOT NULL,
+    phone TEXT,
+    is_demo INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS sessions (
+    token_hash TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    expires_at TEXT NOT NULL,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id);
+
+CREATE TABLE IF NOT EXISTS srs_cards (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id TEXT NOT NULL,
+    vocab_id TEXT NOT NULL,
+    hsk_level INTEGER NOT NULL,
+    repetitions INTEGER NOT NULL DEFAULT 0,
+    interval_days INTEGER NOT NULL DEFAULT 0,
+    ease_factor REAL NOT NULL DEFAULT 2.5,
+    last_quality INTEGER,
+    due_at TEXT NOT NULL,
+    last_reviewed_at TEXT,
+    created_at TEXT NOT NULL,
+    UNIQUE(user_id, vocab_id),
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_srs_user_level_due ON srs_cards(user_id, hsk_level, due_at);
+
+CREATE TABLE IF NOT EXISTS review_logs (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    vocab_id TEXT NOT NULL,
+    hsk_level INTEGER NOT NULL,
+    quality INTEGER NOT NULL,
+    reviewed_at TEXT NOT NULL,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_review_logs_user_date ON review_logs(user_id, reviewed_at);
+
+CREATE TABLE IF NOT EXISTS learner_notes (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id TEXT NOT NULL,
+    vocab_id TEXT NOT NULL,
+    note TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    UNIQUE(user_id, vocab_id),
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_notes_user ON learner_notes(user_id);
+
+CREATE TABLE IF NOT EXISTS quiz_attempts (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    hsk_level INTEGER NOT NULL,
+    score INTEGER NOT NULL,
+    total INTEGER NOT NULL,
+    pct REAL NOT NULL,
+    details_json TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_quiz_user_date ON quiz_attempts(user_id, created_at);
+
+CREATE TABLE IF NOT EXISTS pii_audit (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    action TEXT NOT NULL,
+    reason TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_pii_audit_user ON pii_audit(user_id, created_at);
+"""
+
+_initialized_paths: set[str] = set()
+
+
+def get_db_path() -> Path:
+    """Resolve current SQLite DB path from HSK_DB_PATH env var or default."""
+    raw = os.environ.get("HSK_DB_PATH")
+    return Path(raw) if raw else DEFAULT_DB_PATH
+
+
+def _open_connection(db_path: Path) -> sqlite3.Connection:
+    db_path.parent.mkdir(parents=True, exist_ok=True)
+    conn = sqlite3.connect(str(db_path), timeout=10.0, check_same_thread=False)
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA journal_mode = WAL;")
+    conn.execute("PRAGMA foreign_keys = ON;")
+    conn.execute("PRAGMA busy_timeout = 5000;")
+    return conn
+
+
+def init_db(db_path: Path | None = None) -> None:
+    """Initialize SQLite schema and indices idempotently."""
+    target = db_path or get_db_path()
+    conn = _open_connection(target)
+    try:
+        conn.executescript(_SCHEMA_SQL)
+        conn.commit()
+        _initialized_paths.add(str(target.resolve()))
+    finally:
+        conn.close()
+
+
+@contextmanager
+def get_conn() -> Generator[sqlite3.Connection, None, None]:
+    """Yield a configured SQLite connection, ensuring schema exists for current path."""
+    target = get_db_path()
+    resolved = str(target.resolve())
+    if resolved not in _initialized_paths or not target.exists():
+        init_db(target)
+    conn = _open_connection(target)
+    try:
+        yield conn
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
+
+
+def format_user_profile(row: sqlite3.Row | dict[str, Any]) -> dict[str, Any]:
+    """Build public UserProfile object (NEVER includes raw phone or password fields)."""
+    raw_phone = row["phone"]
+    masked = mask_phone_overview(raw_phone)
+    return {
+        "id": row["id"],
+        "email": row["email"],
+        "display_name": row["display_name"],
+        "phone_masked": masked,
+        "has_phone": masked is not None,
+        "is_demo": bool(row["is_demo"]),
+        "created_at": row["created_at"],
+    }
+
+
+def create_user(
+    *,
+    email: str,
+    password: str,
+    display_name: str,
+    phone: str | None = None,
+    is_demo: bool = False,
+) -> dict[str, Any]:
+    """Insert a new user with scrypt-hashed password and return the row dict."""
+    user_id = generate_id("usr")
+    pw_hash, pw_salt = hash_password(password)
+    created_at = utc_now_iso()
+    with get_conn() as conn:
+        conn.execute(
+            """
+            INSERT INTO users (id, email, password_hash, password_salt, display_name, phone, is_demo, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                user_id,
+                email,
+                pw_hash,
+                pw_salt,
+                display_name,
+                phone,
+                1 if is_demo else 0,
+                created_at,
+            ),
+        )
+        row = conn.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
+        return dict(row)
+
+
+def get_user_by_email(email: str) -> dict[str, Any] | None:
+    """Fetch user record by normalized email."""
+    with get_conn() as conn:
+        row = conn.execute("SELECT * FROM users WHERE email = ?", (email,)).fetchone()
+        return dict(row) if row is not None else None
+
+
+def get_user_by_id(user_id: str) -> dict[str, Any] | None:
+    """Fetch user record by ID."""
+    with get_conn() as conn:
+        row = conn.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
+        return dict(row) if row is not None else None
+
+
+def create_session(user_id: str) -> str:
+    """Issue a new opaque Bearer token and persist only its SHA-256 hash."""
+    raw_token, token_hash = generate_session_token()
+    now_dt = datetime.now(UTC)
+    created_at = utc_now_iso(now_dt)
+    expires_at = utc_now_iso(now_dt + timedelta(days=SESSION_TTL_DAYS))
+    with get_conn() as conn:
+        conn.execute(
+            """
+            INSERT INTO sessions (token_hash, user_id, created_at, expires_at)
+            VALUES (?, ?, ?, ?)
+            """,
+            (token_hash, user_id, created_at, expires_at),
+        )
+    return raw_token
+
+
+def get_user_by_session_token(raw_token: str) -> dict[str, Any] | None:
+    """Resolve an active non-expired session token to its owning user."""
+    token_hash = hash_session_token(raw_token)
+    now_iso = utc_now_iso()
+    with get_conn() as conn:
+        row = conn.execute(
+            """
+            SELECT u.*
+            FROM sessions s
+            INNER JOIN users u ON u.id = s.user_id
+            WHERE s.token_hash = ? AND s.expires_at > ?
+            """,
+            (token_hash, now_iso),
+        ).fetchone()
+        return dict(row) if row is not None else None
+
+
+def get_or_create_demo_user(starter_vocab: list[dict[str, Any]]) -> dict[str, Any]:
+    """Create or reuse demo learner account with pre-enrolled HSK 1 starter SRS cards."""
+    demo_email = "demo@hskmaster.vn"
+    user = get_user_by_email(demo_email)
+    if user is None:
+        user = create_user(
+            email=demo_email,
+            password=generate_id("DemoPass") + "!9",
+            display_name="Học viên Demo",
+            phone="0912345678",
+            is_demo=True,
+        )
+
+    now_iso = utc_now_iso()
+    with get_conn() as conn:
+        existing_count = conn.execute(
+            "SELECT COUNT(*) AS cnt FROM srs_cards WHERE user_id = ?",
+            (user["id"],),
+        ).fetchone()["cnt"]
+        if existing_count == 0:
+            for vocab in starter_vocab:
+                conn.execute(
+                    """
+                    INSERT OR IGNORE INTO srs_cards (
+                        user_id, vocab_id, hsk_level, repetitions, interval_days,
+                        ease_factor, last_quality, due_at, last_reviewed_at, created_at
+                    ) VALUES (?, ?, ?, 0, 0, 2.5, NULL, ?, NULL, ?)
+                    """,
+                    (user["id"], vocab["id"], vocab["hsk_level"], now_iso, now_iso),
+                )
+    return user
+
+
+def get_user_srs_map(user_id: str) -> dict[str, dict[str, Any]]:
+    """Return mapping vocab_id -> srs_card row dict scoped to user_id."""
+    with get_conn() as conn:
+        rows = conn.execute(
+            "SELECT * FROM srs_cards WHERE user_id = ?",
+            (user_id,),
+        ).fetchall()
+        return {row["vocab_id"]: dict(row) for row in rows}
+
+
+def get_user_notes_map(user_id: str) -> dict[str, str]:
+    """Return mapping vocab_id -> sanitized note scoped to user_id."""
+    with get_conn() as conn:
+        rows = conn.execute(
+            "SELECT vocab_id, note FROM learner_notes WHERE user_id = ?",
+            (user_id,),
+        ).fetchall()
+        return {row["vocab_id"]: row["note"] for row in rows}
+
+
+def upsert_learner_note(user_id: str, vocab_id: str, sanitized_note: str) -> str:
+    """Create, update, or clear a learner note scoped to user_id. Returns updated_at ISO."""
+    updated_at = utc_now_iso()
+    with get_conn() as conn:
+        if sanitized_note == "":
+            conn.execute(
+                "DELETE FROM learner_notes WHERE user_id = ? AND vocab_id = ?",
+                (user_id, vocab_id),
+            )
+        else:
+            conn.execute(
+                """
+                INSERT INTO learner_notes (user_id, vocab_id, note, updated_at)
+                VALUES (?, ?, ?, ?)
+                ON CONFLICT(user_id, vocab_id) DO UPDATE SET
+                    note = excluded.note,
+                    updated_at = excluded.updated_at
+                """,
+                (user_id, vocab_id, sanitized_note, updated_at),
+            )
+    return updated_at
+
+
+def enroll_srs_card(
+    user_id: str,
+    vocab_id: str,
+    hsk_level: int,
+    *,
+    reset_due_if_exists: bool = False,
+) -> tuple[bool, dict[str, Any]]:
+    """Idempotently enroll vocab_id into user_id's SM-2 deck.
+
+    Returns (already_enrolled, card_row_dict).
+    """
+    now_iso = utc_now_iso()
+    with get_conn() as conn:
+        existing = conn.execute(
+            "SELECT * FROM srs_cards WHERE user_id = ? AND vocab_id = ?",
+            (user_id, vocab_id),
+        ).fetchone()
+        if existing is not None:
+            if reset_due_if_exists:
+                conn.execute(
+                    "UPDATE srs_cards SET due_at = ? WHERE user_id = ? AND vocab_id = ?",
+                    (now_iso, user_id, vocab_id),
+                )
+                existing = conn.execute(
+                    "SELECT * FROM srs_cards WHERE user_id = ? AND vocab_id = ?",
+                    (user_id, vocab_id),
+                ).fetchone()
+            return True, dict(existing)
+
+        conn.execute(
+            """
+            INSERT INTO srs_cards (
+                user_id, vocab_id, hsk_level, repetitions, interval_days,
+                ease_factor, last_quality, due_at, last_reviewed_at, created_at
+            ) VALUES (?, ?, ?, 0, 0, 2.5, NULL, ?, NULL, ?)
+            """,
+            (user_id, vocab_id, hsk_level, now_iso, now_iso),
+        )
+        row = conn.execute(
+            "SELECT * FROM srs_cards WHERE user_id = ? AND vocab_id = ?",
+            (user_id, vocab_id),
+        ).fetchone()
+        return False, dict(row)
+
+
+def get_due_srs_cards(user_id: str, level: int | None = None) -> list[dict[str, Any]]:
+    """Return due SRS cards for user_id ordered by due_at ASC (uses composite index)."""
+    now_iso = utc_now_iso()
+    with get_conn() as conn:
+        if level is not None:
+            rows = conn.execute(
+                """
+                SELECT * FROM srs_cards
+                WHERE user_id = ? AND hsk_level = ? AND due_at <= ?
+                ORDER BY due_at ASC
+                """,
+                (user_id, level, now_iso),
+            ).fetchall()
+        else:
+            rows = conn.execute(
+                """
+                SELECT * FROM srs_cards
+                WHERE user_id = ? AND due_at <= ?
+                ORDER BY due_at ASC
+                """,
+                (user_id, now_iso),
+            ).fetchall()
+        return [dict(r) for r in rows]
+
+
+def review_srs_card(
+    user_id: str,
+    vocab_id: str,
+    hsk_level: int,
+    quality: int,
+) -> dict[str, Any]:
+    """Auto-enroll if needed, apply SM-2 update, log review event, return updated card row."""
+    now_dt = datetime.now(UTC)
+    now_iso = utc_now_iso(now_dt)
+    with get_conn() as conn:
+        row = conn.execute(
+            "SELECT * FROM srs_cards WHERE user_id = ? AND vocab_id = ?",
+            (user_id, vocab_id),
+        ).fetchone()
+        if row is None:
+            interval_days = 0
+            ease_factor = 2.5
+            repetitions = 0
+            conn.execute(
+                """
+                INSERT INTO srs_cards (
+                    user_id, vocab_id, hsk_level, repetitions, interval_days,
+                    ease_factor, last_quality, due_at, last_reviewed_at, created_at
+                ) VALUES (?, ?, ?, 0, 0, 2.5, NULL, ?, NULL, ?)
+                """,
+                (user_id, vocab_id, hsk_level, now_iso, now_iso),
+            )
+        else:
+            interval_days = int(row["interval_days"])
+            ease_factor = float(row["ease_factor"])
+            repetitions = int(row["repetitions"])
+
+        new_interval, new_ef, new_reps, next_due_iso = sm2_next_review(
+            interval_days=interval_days,
+            ease_factor=ease_factor,
+            repetitions=repetitions,
+            quality=quality,
+            now=now_dt,
+        )
+
+        conn.execute(
+            """
+            UPDATE srs_cards
+            SET repetitions = ?,
+                interval_days = ?,
+                ease_factor = ?,
+                last_quality = ?,
+                due_at = ?,
+                last_reviewed_at = ?
+            WHERE user_id = ? AND vocab_id = ?
+            """,
+            (
+                new_reps,
+                new_interval,
+                new_ef,
+                quality,
+                next_due_iso,
+                now_iso,
+                user_id,
+                vocab_id,
+            ),
+        )
+
+        conn.execute(
+            """
+            INSERT INTO review_logs (id, user_id, vocab_id, hsk_level, quality, reviewed_at)
+            VALUES (?, ?, ?, ?, ?, ?)
+            """,
+            (generate_id("rev"), user_id, vocab_id, hsk_level, quality, now_iso),
+        )
+
+        updated = conn.execute(
+            "SELECT * FROM srs_cards WHERE user_id = ? AND vocab_id = ?",
+            (user_id, vocab_id),
+        ).fetchone()
+        return dict(updated)
+
+
+def record_quiz_attempt(
+    *,
+    user_id: str,
+    level: int,
+    score: int,
+    total: int,
+    pct: float,
+    details: list[dict[str, Any]],
+) -> str:
+    """Persist a graded quiz attempt for user_id and return attempt_id."""
+    attempt_id = generate_id("att")
+    created_at = utc_now_iso()
+    with get_conn() as conn:
+        conn.execute(
+            """
+            INSERT INTO quiz_attempts (id, user_id, hsk_level, score, total, pct, details_json, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                attempt_id,
+                user_id,
+                level,
+                score,
+                total,
+                pct,
+                json.dumps(details, ensure_ascii=False),
+                created_at,
+            ),
+        )
+    return attempt_id
+
+
+def compute_progress_stats(user_id: str) -> dict[str, Any]:
+    """Compute per-user SRS, review, quiz, and streak analytics."""
+    now_dt = datetime.now(UTC)
+    now_iso = utc_now_iso(now_dt)
+    with get_conn() as conn:
+        srs_rows = conn.execute(
+            "SELECT hsk_level, repetitions, due_at FROM srs_cards WHERE user_id = ?",
+            (user_id,),
+        ).fetchall()
+
+        total_reviews = int(
+            conn.execute(
+                "SELECT COUNT(*) AS cnt FROM review_logs WHERE user_id = ?",
+                (user_id,),
+            ).fetchone()["cnt"]
+        )
+
+        quiz_agg = conn.execute(
+            "SELECT COUNT(*) AS cnt, AVG(pct) AS avg_pct FROM quiz_attempts WHERE user_id = ?",
+            (user_id,),
+        ).fetchone()
+        quiz_attempts_count = int(quiz_agg["cnt"])
+        quiz_avg_score = (
+            round(float(quiz_agg["avg_pct"]), 1) if quiz_agg["avg_pct"] is not None else 0.0
+        )
+
+        date_rows = conn.execute(
+            """
+            SELECT DISTINCT substr(reviewed_at, 1, 10) AS day_str
+            FROM review_logs WHERE user_id = ?
+            UNION
+            SELECT DISTINCT substr(created_at, 1, 10) AS day_str
+            FROM quiz_attempts WHERE user_id = ?
+            """,
+            (user_id, user_id),
+        ).fetchall()
+
+    active_dates: set[str] = {r["day_str"] for r in date_rows if r["day_str"]}
+    today = now_dt.date()
+    yesterday = today - timedelta(days=1)
+
+    streak_days = 0
+    if today.isoformat() in active_dates:
+        cursor = today
+    elif yesterday.isoformat() in active_dates:
+        cursor = yesterday
+    else:
+        cursor = None
+
+    while cursor is not None and cursor.isoformat() in active_dates:
+        streak_days += 1
+        cursor -= timedelta(days=1)
+
+    per_level: dict[int, dict[str, int]] = {
+        lvl: {"enrolled": 0, "learned": 0, "due": 0} for lvl in range(1, 7)
+    }
+    for r in srs_rows:
+        lvl = int(r["hsk_level"])
+        if lvl not in per_level:
+            continue
+        per_level[lvl]["enrolled"] += 1
+        if int(r["repetitions"]) >= 1:
+            per_level[lvl]["learned"] += 1
+        if str(r["due_at"]) <= now_iso:
+            per_level[lvl]["due"] += 1
+
+    return {
+        "total_enrolled": sum(v["enrolled"] for v in per_level.values()),
+        "total_learned": sum(v["learned"] for v in per_level.values()),
+        "due_count": sum(v["due"] for v in per_level.values()),
+        "total_reviews": total_reviews,
+        "quiz_attempts_count": quiz_attempts_count,
+        "quiz_avg_score": quiz_avg_score,
+        "streak_days": streak_days,
+        "per_level": per_level,
+    }
+
+
+def record_pii_audit(user_id: str, action: str, sanitized_reason: str) -> tuple[str, str]:
+    """Append an immutable audit entry in pii_audit. Returns (audit_id, recorded_at)."""
+    audit_id = generate_id("aud")
+    recorded_at = utc_now_iso()
+    with get_conn() as conn:
+        conn.execute(
+            """
+            INSERT INTO pii_audit (id, user_id, action, reason, created_at)
+            VALUES (?, ?, ?, ?, ?)
+            """,
+            (audit_id, user_id, action, sanitized_reason, recorded_at),
+        )
+    return audit_id, recorded_at
+
+
+def export_user_data(user_id: str) -> dict[str, Any]:
+    """Fetch all personal data for user_id for NĐ 13/2023 portable JSON export."""
+    with get_conn() as conn:
+        user_row = conn.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
+        srs_rows = conn.execute(
+            "SELECT * FROM srs_cards WHERE user_id = ? ORDER BY hsk_level ASC, vocab_id ASC",
+            (user_id,),
+        ).fetchall()
+        note_rows = conn.execute(
+            "SELECT vocab_id, note, updated_at FROM learner_notes WHERE user_id = ? ORDER BY updated_at DESC",
+            (user_id,),
+        ).fetchall()
+        quiz_rows = conn.execute(
+            """
+            SELECT id AS attempt_id, hsk_level AS level, score, total, pct, created_at
+            FROM quiz_attempts WHERE user_id = ? ORDER BY created_at DESC
+            """,
+            (user_id,),
+        ).fetchall()
+        audit_rows = conn.execute(
+            """
+            SELECT id AS audit_id, action, reason, created_at
+            FROM pii_audit WHERE user_id = ? ORDER BY created_at DESC
+            """,
+            (user_id,),
+        ).fetchall()
+
+    profile = format_user_profile(user_row)
+    profile_export = {
+        "id": profile["id"],
+        "email": profile["email"],
+        "display_name": profile["display_name"],
+        "phone_masked": profile["phone_masked"],
+        "is_demo": profile["is_demo"],
+        "created_at": profile["created_at"],
+    }
+
+    return {
+        "exported_at": utc_now_iso(),
+        "schema_version": "1.0",
+        "profile": profile_export,
+        "srs_cards": [dict(r) for r in srs_rows],
+        "notes": [dict(r) for r in note_rows],
+        "quiz_history": [dict(r) for r in quiz_rows],
+        "pii_audit": [dict(r) for r in audit_rows],
+    }
+
+
+def delete_user_account_atomically(user_id: str) -> str:
+    """Atomically erase all data belonging to user_id across all tables."""
+    deleted_at = utc_now_iso()
+    with get_conn() as conn:
+        conn.execute("DELETE FROM sessions WHERE user_id = ?", (user_id,))
+        conn.execute("DELETE FROM srs_cards WHERE user_id = ?", (user_id,))
+        conn.execute("DELETE FROM review_logs WHERE user_id = ?", (user_id,))
+        conn.execute("DELETE FROM learner_notes WHERE user_id = ?", (user_id,))
+        conn.execute("DELETE FROM quiz_attempts WHERE user_id = ?", (user_id,))
+        conn.execute("DELETE FROM pii_audit WHERE user_id = ?", (user_id,))
+        conn.execute("DELETE FROM users WHERE id = ?", (user_id,))
+    return deleted_at

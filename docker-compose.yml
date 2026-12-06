@@ -1,0 +1,16 @@
+services:
+  hsk-master:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: hsk-master-webapp
+    ports:
+      - "127.0.0.1:18090:8000"
+    environment:
+      - HSK_DB_PATH=/app/data/hsk_master.db
+    volumes:
+      - hsk_data:/app/data
+    restart: unless-stopped
+
+volumes:
+  hsk_data:
