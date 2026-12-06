@@ -147,6 +147,7 @@ Given current `(repetitions, interval_days, ease_factor)` (defaults for newly en
     "status": "ok",
     "service": "hsk-master-webapp",
     "version": "1.0.0",
+    "db_backend": "sqlite",
     "curriculum": {
       "levels": 6,
       "vocab_count": 60,

@@ -13,7 +13,6 @@ from __future__ import annotations
 import json
 import logging
 import os
-import sqlite3
 import time
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -216,9 +215,13 @@ class SecurityAndLimitsMiddleware:
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
-    """Initialize SQLite database schema on startup."""
-    db.init_db()
-    yield
+    """Initialize database schema (when auto-init enabled) and cleanly close pools on shutdown."""
+    if db.is_auto_init_schema_enabled():
+        db.init_db()
+    try:
+        yield
+    finally:
+        db.close_pg_pools()
 
 
 app = FastAPI(
@@ -423,6 +426,7 @@ async def health() -> dict[str, Any]:
         "status": "ok",
         "service": SERVICE_NAME,
         "version": APP_VERSION,
+        "db_backend": db.get_db_backend_name(),
         "curriculum": {
             "levels": len(HSK_LEVEL_META),
             "vocab_count": len(VOCAB_DATA),
@@ -491,7 +495,7 @@ async def auth_register(request: Request) -> JSONResponse:
             phone=validated_phone,
             is_demo=False,
         )
-    except sqlite3.IntegrityError as exc:
+    except db.DBIntegrityError as exc:
         raise APIError(409, "An account with this email already exists", "EMAIL_EXISTS") from exc
 
     token = db.create_session(user["id"])
@@ -1003,7 +1007,10 @@ async def privacy_delete_account(user: CurrentUserDep) -> dict[str, Any]:
 
 
 def _get_exam_engine() -> MockExamEngine:
-    return MockExamEngine(db.get_db_path())
+    pg_url = db.get_database_url()
+    if pg_url is not None:
+        return MockExamEngine(database_url=pg_url)
+    return MockExamEngine(db.get_effective_sqlite_path())
 
 
 @app.get("/api/curriculum/validate")
