@@ -34,6 +34,7 @@ from src.server.curriculum_data import (
     VOCAB_BY_ID,
     VOCAB_DATA,
 )
+from src.server.exam_engine import MockExamEngine, validate_hsk_curriculum_dataset
 from src.server.hsk_core import extract_tones, to_tone_marks, utc_now_iso
 from src.server.security import (
     mask_phone_overview,
@@ -936,6 +937,80 @@ async def privacy_delete_account(user: CurrentUserDep) -> dict[str, Any]:
         "user_id": user_id,
         "deleted_at": deleted_at,
     }
+
+
+# ---------------------------------------------------------------------------
+# 2.9 Mock Exam Engine & Curriculum Validator (Endpoints 20-23 — ADLC 2.1.1)
+# ---------------------------------------------------------------------------
+
+
+def _get_exam_engine() -> MockExamEngine:
+    return MockExamEngine(db.get_db_path())
+
+
+@app.get("/api/curriculum/validate")
+async def curriculum_validate() -> dict[str, Any]:
+    return validate_hsk_curriculum_dataset()
+
+
+@app.post("/api/exam/start", status_code=201)
+async def exam_start(request: Request, user: CurrentUserDep) -> dict[str, Any]:
+    body = await _parse_json_object(request)
+    hsk_level = body.get("hsk_level", 1)
+    duration_sec = body.get("duration_sec", 2400)
+    if isinstance(hsk_level, bool) or not isinstance(hsk_level, int) or not (1 <= hsk_level <= 6):
+        raise APIError(400, "Field 'hsk_level' must be an integer 1..6", "VALIDATION_ERROR")
+    if isinstance(duration_sec, bool) or not isinstance(duration_sec, int) or not (60 <= duration_sec <= 7200):
+        raise APIError(400, "Field 'duration_sec' must be an integer 60..7200", "VALIDATION_ERROR")
+    return _get_exam_engine().start_exam(
+        user_id=user["id"],
+        hsk_level=hsk_level,
+        duration_sec=duration_sec,
+    )
+
+
+@app.post("/api/exam/{session_id}/checkpoint")
+async def exam_checkpoint(session_id: str, request: Request, user: CurrentUserDep) -> dict[str, Any]:
+    body = await _parse_json_object(request)
+    seq = body.get("checkpoint_seq")
+    answers = body.get("answers", {})
+    if isinstance(seq, bool) or not isinstance(seq, int) or seq < 1:
+        raise APIError(400, "Field 'checkpoint_seq' must be an integer >= 1", "VALIDATION_ERROR")
+    if not isinstance(answers, dict):
+        raise APIError(400, "Field 'answers' must be a JSON object", "VALIDATION_ERROR")
+    try:
+        return _get_exam_engine().save_checkpoint(
+            user_id=user["id"],
+            session_id=session_id,
+            checkpoint_seq=seq,
+            answers=answers,
+        )
+    except LookupError as exc:
+        raise APIError(404, "Exam session not found", str(exc)) from exc
+    except PermissionError as exc:
+        raise APIError(403, "Forbidden: exam belongs to another user", str(exc)) from exc
+    except ValueError as exc:
+        raise APIError(400, str(exc), str(exc)) from exc
+
+
+@app.post("/api/exam/{session_id}/submit")
+async def exam_submit(session_id: str, request: Request, user: CurrentUserDep) -> dict[str, Any]:
+    body = await _parse_json_object(request)
+    final_answers = body.get("answers")
+    if final_answers is not None and not isinstance(final_answers, dict):
+        raise APIError(400, "Field 'answers' must be a JSON object", "VALIDATION_ERROR")
+    try:
+        return _get_exam_engine().submit_exam(
+            user_id=user["id"],
+            session_id=session_id,
+            final_answers=final_answers,
+        )
+    except LookupError as exc:
+        raise APIError(404, "Exam session not found", str(exc)) from exc
+    except PermissionError as exc:
+        raise APIError(403, "Forbidden: exam belongs to another user", str(exc)) from exc
+    except ValueError as exc:
+        raise APIError(400, str(exc), str(exc)) from exc
 
 
 # ---------------------------------------------------------------------------
