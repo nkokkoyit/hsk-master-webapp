@@ -44,6 +44,10 @@ const TAB_TITLES = {
     title: "Thi thử HSK 1–6 (Move-37 Engine)",
     subtitle: "Đề thi 3 kỹ năng chuẩn 300 điểm · Move-37 Checkpoint · Kiểm định giáo trình 0-Token",
   },
+  roleplay: {
+    title: "Luyện Hội thoại Thực chiến & Phỏng vấn AI",
+    subtitle: "Cá nhân hóa theo hồ sơ & từ SRS yếu · Hybrid 0-Token / CLIProxyAPI · Không lưu transcript",
+  },
   progress: {
     title: "Tiến độ & Quyền riêng tư (NĐ 13/2023)",
     subtitle: "Biểu đồ thông thạo HSK 1–6 và toàn quyền kiểm soát dữ liệu cá nhân",
@@ -75,6 +79,7 @@ const state = {
 
   levels: [],
   progress: null,
+  learnerProfile: null,
 
   vocabLevel: "1",
   vocabQuery: "",
@@ -110,6 +115,9 @@ const state = {
   examAnswers: {},
   examCheckpointSeq: 0,
   examTimerId: null,
+
+  roleplayScenario: null,
+  roleplayHistory: [],
 
   revealedPhone: null,
   lastFocusedBeforeModal: null,
@@ -552,6 +560,7 @@ function switchTab(tabName) {
 function refreshActiveTabData() {
   if (state.activeTab === "overview") {
     loadOverviewData();
+    loadOverviewProfile();
   } else if (state.activeTab === "vocab") {
     loadVocabAndGrammar();
   } else if (state.activeTab === "srs") {
@@ -567,6 +576,8 @@ function refreshActiveTabData() {
     }
   } else if (state.activeTab === "exam") {
     renderExamTabState();
+  } else if (state.activeTab === "roleplay") {
+    loadRoleplayTab();
   } else if (state.activeTab === "progress") {
     loadProgressAndPrivacy();
   }
@@ -2383,6 +2394,20 @@ function wireEvents() {
   });
   $("btn-confirm-delete").addEventListener("click", handleDeleteAccountConfirm);
 
+  // Tab 7: AI Roleplay & Onboarding Profile
+  $("btn-goto-roleplay-from-overview").addEventListener("click", () => switchTab("roleplay"));
+  $("overview-profile-form").addEventListener("submit", saveOverviewProfile);
+  $("btn-roleplay-demo").addEventListener("click", loginAsDemo);
+  $("btn-roleplay-auth").addEventListener("click", () => openAuthModal("login"));
+  $("btn-roleplay-next").addEventListener("click", fetchNextRoleplayScenario);
+  $("btn-rp-speak").addEventListener("click", () => {
+    if (state.roleplayScenario && state.roleplayScenario.prompt_zh) {
+      speakChinese(state.roleplayScenario.prompt_zh);
+    }
+  });
+  $("roleplay-answer-form").addEventListener("submit", submitRoleplayAnswer);
+  $("rp-use-llm-toggle").addEventListener("change", syncRoleplayLlmOptIn);
+
   // Global keyboard shortcuts (Escape for modals, SRS Space / 1-4 / A)
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
@@ -2430,6 +2455,230 @@ function wireEvents() {
 }
 
 /* ==========================================================================
+   HSK v1.5: Closed-Loop Onboarding Profile & Hybrid AI Roleplay Coach
+   ========================================================================== */
+
+function renderProfileControls(profile) {
+  state.learnerProfile = profile;
+  if (!profile) return;
+  $("profile-current-hsk").value = String(profile.current_hsk || 1);
+  $("profile-target-hsk").value = String(profile.target_hsk || 3);
+  $("profile-goal-track").value = profile.goal_track || "daily";
+  $("profile-industry").value = profile.industry_context || "general";
+  $("roleplay-track-select").value = profile.goal_track || "daily";
+  $("rp-use-llm-toggle").checked = Boolean(profile.llm_opt_in);
+  $("profile-save-status").textContent = profile.onboarding_completed
+    ? `Đã cá nhân hóa: HSK ${profile.current_hsk} → ${profile.target_hsk} (${profile.goal_track})`
+    : "Đang dùng mặc định (có thể bỏ qua)";
+  if (profile.quota) renderRoleplayQuota(profile.quota);
+}
+
+async function loadOverviewProfile() {
+  const card = $("overview-profile-card");
+  if (!state.token) {
+    card.hidden = true;
+    return;
+  }
+  card.hidden = false;
+  try {
+    const profile = await apiRequest("/api/profile");
+    renderProfileControls(profile);
+  } catch (_err) {
+    // Non-blocking profile card
+  }
+}
+
+async function saveOverviewProfile(e) {
+  e.preventDefault();
+  if (!state.token) return;
+  try {
+    const updated = await apiRequest("/api/profile", {
+      method: "PUT",
+      body: {
+        current_hsk: Number($("profile-current-hsk").value) || 1,
+        target_hsk: Number($("profile-target-hsk").value) || 3,
+        goal_track: $("profile-goal-track").value,
+        industry_context: $("profile-industry").value,
+        onboarding_completed: true,
+        llm_opt_in: Boolean($("rp-use-llm-toggle").checked),
+      },
+    });
+    renderProfileControls(updated);
+    showToast("Đã lưu mục tiêu học tập cá nhân!", false);
+  } catch (err) {
+    showToast(`Không thể lưu mục tiêu: ${err.message}`, true);
+  }
+}
+
+function renderRoleplayQuota(quota) {
+  if (!quota) return;
+  const used = Number(quota.daily_turns_used || 0);
+  const limit = Number(quota.daily_turns_limit || 10);
+  const cost = Number(quota.daily_cost_usd || 0).toFixed(3);
+  const cap = Number(quota.daily_cost_cap_usd || 0.05).toFixed(2);
+  $("rp-quota-badge").textContent = `Quota LLM: ${used}/${limit} lượt · $${cost}/$${cap}`;
+}
+
+async function syncRoleplayLlmOptIn() {
+  if (!state.token) return;
+  try {
+    const updated = await apiRequest("/api/profile", {
+      method: "PUT",
+      body: { llm_opt_in: Boolean($("rp-use-llm-toggle").checked), onboarding_completed: true },
+    });
+    renderProfileControls(updated);
+  } catch (err) {
+    showToast(`Không cập nhật được tùy chọn AI: ${err.message}`, true);
+  }
+}
+
+function renderRoleplayScenario(sc) {
+  state.roleplayScenario = sc;
+  $("rp-scenario-role").textContent = sc.interlocutor_role || "Đối tác hội thoại";
+  $("rp-scenario-title").textContent = sc.title_vi || "Tình huống luyện tập";
+  $("rp-prompt-zh").textContent = sc.prompt_zh || "";
+  $("rp-prompt-pinyin").textContent = sc.prompt_pinyin || "";
+  $("rp-prompt-vi").textContent = sc.prompt_vi || "";
+  $("rp-rubric-hint").textContent = sc.rubric_hint_vi ? `Tiêu chí: ${sc.rubric_hint_vi}` : "";
+  if (sc.quota) renderRoleplayQuota(sc.quota);
+
+  const pills = $("rp-target-pills");
+  pills.replaceChildren();
+  (sc.target_words || []).forEach((w) => {
+    const tag = w.source === "weak_srs" ? "SRS yếu" : "Giáo trình";
+    pills.appendChild(
+      el("span", {
+        className: w.source === "weak_srs" ? "badge badge-vermilion" : "badge badge-neutral",
+        textContent: `${w.hanzi} (${w.pinyin}) · ${w.meaning_vi} [${tag}]`,
+      })
+    );
+  });
+}
+
+async function fetchNextRoleplayScenario() {
+  if (!state.token) return;
+  try {
+    const track = $("roleplay-track-select").value;
+    const sc = await apiRequest("/api/roleplay/next", {
+      method: "POST",
+      body: { goal_track: track },
+    });
+    renderRoleplayScenario(sc);
+  } catch (err) {
+    showToast(`Lỗi tải tình huống: ${err.message}`, true);
+  }
+}
+
+async function enrollMissingVocabToSrs(vocabId, btnEl) {
+  if (!state.token || !vocabId) return;
+  btnEl.disabled = true;
+  try {
+    await apiRequest("/api/srs/enroll", {
+      method: "POST",
+      body: { vocab_id: vocabId },
+    });
+    btnEl.textContent = "✓ Đã thêm SRS";
+    refreshDueBadgeQuiet();
+  } catch (err) {
+    btnEl.disabled = false;
+    showToast(`Lỗi thêm SRS: ${err.message}`, true);
+  }
+}
+
+async function submitRoleplayAnswer(e) {
+  e.preventDefault();
+  if (!state.token || !state.roleplayScenario) return;
+  const replyText = $("rp-reply-input").value.trim();
+  if (!replyText) {
+    showToast("Vui lòng nhập câu trả lời tiếng Trung trước khi chấm.", true);
+    return;
+  }
+
+  const submitBtn = $("btn-rp-submit");
+  submitBtn.disabled = true;
+  try {
+    const res = await apiRequest("/api/roleplay/answer", {
+      method: "POST",
+      body: {
+        scenario_id: state.roleplayScenario.scenario_id,
+        user_reply: replyText,
+        use_llm: Boolean($("rp-use-llm-toggle").checked),
+      },
+    });
+    $("rp-mode-badge").textContent = `Chế độ: ${res.mode}`;
+    $("rp-score-banner").hidden = false;
+    $("rp-score-value").textContent = `${res.score} / 100 điểm`;
+    $("rp-feedback-text").textContent = res.feedback_vi || "";
+    if (res.quota) renderRoleplayQuota(res.quota);
+
+    const missingWrap = $("rp-missing-actions");
+    missingWrap.replaceChildren();
+    (res.missing_words || []).forEach((item) => {
+      const btn = el("button", {
+        type: "button",
+        className: "btn btn-outline btn-xs",
+        textContent: `+ Thêm 「${item.hanzi}」 vào SRS`,
+      });
+      btn.addEventListener("click", () => enrollMissingVocabToSrs(item.vocab_id, btn));
+      missingWrap.appendChild(btn);
+    });
+
+    $("rp-reply-input").value = "";
+    await loadRoleplayHistory();
+  } catch (err) {
+    showToast(`Lỗi chấm hội thoại: ${err.message}`, true);
+  } finally {
+    submitBtn.disabled = false;
+  }
+}
+
+async function loadRoleplayHistory() {
+  if (!state.token) return;
+  const list = $("roleplay-history-list");
+  try {
+    const res = await apiRequest("/api/roleplay/history?limit=8");
+    const items = res.items || [];
+    state.roleplayHistory = items;
+    list.replaceChildren();
+    if (items.length === 0) {
+      list.appendChild(el("p", { className: "muted-text", textContent: "Chưa có lượt luyện hội thoại nào." }));
+      return;
+    }
+    items.forEach((it) => {
+      const row = el("div", { className: "rp-history-item" }, [
+        el("div", {
+          textContent: `${it.scenario_title} · ${it.score}/100 (${it.mode})`,
+        }),
+        el("div", {
+          className: "muted-text",
+          textContent: it.feedback_vi,
+        }),
+      ]);
+      list.appendChild(row);
+    });
+  } catch (_err) {
+    // non-fatal
+  }
+}
+
+async function loadRoleplayTab() {
+  const guest = $("roleplay-guest-state");
+  const authed = $("roleplay-authenticated");
+  if (!state.token) {
+    guest.hidden = false;
+    authed.hidden = true;
+    return;
+  }
+  guest.hidden = true;
+  authed.hidden = false;
+  await loadOverviewProfile();
+  if (!state.roleplayScenario) {
+    await fetchNextRoleplayScenario();
+  }
+  await loadRoleplayHistory();
+}
+
+/* ==========================================================================
    Bootstrap
    ========================================================================== */
 
@@ -2441,6 +2690,7 @@ async function bootstrap() {
   renderDrillQuestion();
   await restoreSession();
   await loadOverviewData();
+  await loadOverviewProfile();
 }
 
 document.addEventListener("DOMContentLoaded", bootstrap);

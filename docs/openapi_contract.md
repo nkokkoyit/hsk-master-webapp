@@ -616,9 +616,38 @@ Given current `(repetitions, interval_days, ease_factor)` (defaults for newly en
 - **Response `200 OK`**: `{ "total": 1, "items": [{ "session_id": "exam_...", "hsk_level": 4, "status": "SUBMITTED", "started_at": "...", "submitted_at": "...", "score_total": 260, "passed": true, "skill_breakdown_pct": {...} }] }`
 
 ### 2.10 Production Security Hardening (ADLC 2.2)
-- **Rate Limiting (`HTTP 429 RATE_LIMITED` + `Retry-After`)**: Sliding-window per-client throttling enforced on `POST /api/auth/login`, `POST /api/auth/register`, and `POST /api/privacy/reveal-phone`.
+- **Rate Limiting (`HTTP 429 RATE_LIMITED` + `Retry-After`)**: Sliding-window per-client throttling enforced on `POST /api/auth/login`, `POST /api/auth/register`, `POST /api/privacy/reveal-phone`, and `POST /api/roleplay/answer`.
 - **Session TTL**: Sessions default to **24 hours** (`HSK_SESSION_TTL_HOURS=24`); expired tokens return `401 SESSION_EXPIRED`.
 - **Defensive Headers**: `Strict-Transport-Security`, `Permissions-Policy`, `Content-Security-Policy`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`.
+
+### 2.11 Closed-Loop Learner Onboarding & Hybrid AI Roleplay Coach (HSK v1.5 — Move 37)
+
+#### `GET /api/profile`
+- **Auth**: Bearer Token Required
+- **Behavior**: Returns the authenticated learner's structured onboarding/goal profile (`current_hsk`, `target_hsk`, `goal_track`, `industry_context`, `onboarding_completed`, `llm_opt_in`) plus daily LLM quota (`10` turns/day, `$0.05/user/day`). Lazily initializes sensible skippable defaults (`current_hsk=1`, `target_hsk=3`, `goal_track="daily"`, `llm_opt_in=false`).
+- **Response `200 OK`**: `{ "user_id": "...", "current_hsk": 1, "target_hsk": 3, "goal_track": "daily", "industry_context": "general", "onboarding_completed": false, "llm_opt_in": false, "quota": {...} }`
+
+#### `PUT /api/profile`
+- **Auth**: Bearer Token Required
+- **Request Body**: `{ "current_hsk": 3, "target_hsk": 5, "goal_track": "tech_interview", "industry_context": "software_it", "onboarding_completed": true, "llm_opt_in": true }`
+- **Behavior**: Updates validated allowlisted profile & coaching preferences.
+
+#### `POST /api/roleplay/next`
+- **Auth**: Bearer Token Required
+- **Request Body**: `{ "goal_track": "tech_interview" }` (optional override)
+- **Behavior**: Aggregates learner profile + weak SRS cards (`last_quality <= 3` / low repetitions) to select a targeted scenario and inject 3–4 weak/curriculum target vocabulary items.
+- **Response `200 OK`**: `{ "scenario_id": "rp-interview-hsk5", "title_vi": "...", "prompt_zh": "...", "prompt_pinyin": "...", "prompt_vi": "...", "target_words": [...], "quota": {...} }`
+
+#### `POST /api/roleplay/answer`
+- **Auth**: Bearer Token Required (rate-limited 30 req/60s)
+- **Request Body**: `{ "scenario_id": "rp-interview-hsk5", "user_reply": "...", "use_llm": false }`
+- **Behavior**: Scores learner reply via Deterministic 0-token rubric (`mode="deterministic"`) or optional server-side CLIProxyAPI (`mode="cliproxy_live"`) when `llm_opt_in=true` and daily quota (`10` turns / `$0.05`) permits, with automatic `deterministic_fallback` on timeout/quota cap. **Zero raw chat transcripts are persisted** (Decree 13/2023/ND-CP compliance); only score, matched target words, and structured feedback are saved.
+- **Response `200 OK`**: `{ "attempt_id": "rp_...", "mode": "deterministic", "score": 85, "matched_words": [...], "missing_words": [...], "feedback_vi": "...", "transcript_stored": false, "quota": {...} }`
+
+#### `GET /api/roleplay/history`
+- **Auth**: Bearer Token Required
+- **Query Params**: `limit` (optional integer `1..50`, default `20`)
+- **Behavior**: Returns recent roleplay coaching attempts (scores & feedback only, newest first). Also included in `GET /api/privacy/export` under `roleplay_history`.
 
 ---
 

@@ -2581,3 +2581,141 @@ kbd {
     animation-duration: 0.01ms !important;
   }
 }
+
+/* HSK v1.5 Onboarding Profile & AI Roleplay Coach */
+.profile-onboarding-card {
+  margin-bottom: 24px;
+}
+
+.profile-form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  align-items: end;
+}
+
+.profile-form-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.roleplay-controls-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.roleplay-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 20px;
+}
+
+.roleplay-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.rp-prompt-box {
+  background: var(--bg-surface-alt);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  padding: 14px;
+  margin-bottom: 14px;
+}
+
+.rp-prompt-zh-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.rp-zh-text {
+  font-family: var(--font-hanzi);
+  font-size: 1.2rem;
+  line-height: 1.5;
+}
+
+.rp-pinyin-text {
+  font-size: 0.9rem;
+  color: var(--jade);
+  margin: 6px 0;
+}
+
+.rp-targets-wrap {
+  margin-bottom: 14px;
+}
+
+.rp-target-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.rp-textarea {
+  width: 100%;
+  resize: vertical;
+  margin-top: 6px;
+}
+
+.rp-submit-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+
+.rp-optin-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.rp-score-banner {
+  background: var(--bg-surface-alt);
+  border-left: 4px solid var(--jade);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+  margin-bottom: 12px;
+}
+
+.rp-score-num {
+  font-size: 1.35rem;
+  color: var(--jade);
+}
+
+.rp-missing-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.rp-history-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.rp-history-item {
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  background: var(--bg-surface-alt);
+  font-size: 0.86rem;
+}

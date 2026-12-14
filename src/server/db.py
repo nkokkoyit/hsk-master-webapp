@@ -167,6 +167,38 @@ CREATE TABLE IF NOT EXISTS exam_sessions (
     breakdown_json TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_exam_user_status ON exam_sessions(user_id, status, started_at);
+
+CREATE TABLE IF NOT EXISTS learner_profiles (
+    user_id TEXT PRIMARY KEY,
+    current_hsk INTEGER NOT NULL DEFAULT 1,
+    target_hsk INTEGER NOT NULL DEFAULT 3,
+    goal_track TEXT NOT NULL DEFAULT 'daily',
+    industry_context TEXT NOT NULL DEFAULT 'general',
+    onboarding_completed INTEGER NOT NULL DEFAULT 0,
+    llm_opt_in INTEGER NOT NULL DEFAULT 0,
+    daily_llm_turns INTEGER NOT NULL DEFAULT 0,
+    daily_llm_cost_usd REAL NOT NULL DEFAULT 0.0,
+    quota_date TEXT NOT NULL DEFAULT '',
+    updated_at TEXT NOT NULL,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS roleplay_attempts (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    scenario_id TEXT NOT NULL,
+    scenario_title TEXT NOT NULL,
+    hsk_level INTEGER NOT NULL,
+    goal_track TEXT NOT NULL,
+    mode TEXT NOT NULL,
+    score INTEGER NOT NULL,
+    target_words_json TEXT NOT NULL,
+    matched_words_json TEXT NOT NULL,
+    feedback_vi TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_roleplay_user_date ON roleplay_attempts(user_id, created_at);
 """
 
 _SCHEMA_SQL_POSTGRES = """
@@ -262,6 +294,36 @@ CREATE TABLE IF NOT EXISTS exam_sessions (
     breakdown_json TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_exam_user_status ON exam_sessions(user_id, status, started_at);
+
+CREATE TABLE IF NOT EXISTS learner_profiles (
+    user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    current_hsk INTEGER NOT NULL DEFAULT 1,
+    target_hsk INTEGER NOT NULL DEFAULT 3,
+    goal_track TEXT NOT NULL DEFAULT 'daily',
+    industry_context TEXT NOT NULL DEFAULT 'general',
+    onboarding_completed INTEGER NOT NULL DEFAULT 0,
+    llm_opt_in INTEGER NOT NULL DEFAULT 0,
+    daily_llm_turns INTEGER NOT NULL DEFAULT 0,
+    daily_llm_cost_usd DOUBLE PRECISION NOT NULL DEFAULT 0.0,
+    quota_date TEXT NOT NULL DEFAULT '',
+    updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS roleplay_attempts (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    scenario_id TEXT NOT NULL,
+    scenario_title TEXT NOT NULL,
+    hsk_level INTEGER NOT NULL,
+    goal_track TEXT NOT NULL,
+    mode TEXT NOT NULL,
+    score INTEGER NOT NULL,
+    target_words_json TEXT NOT NULL,
+    matched_words_json TEXT NOT NULL,
+    feedback_vi TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_roleplay_user_date ON roleplay_attempts(user_id, created_at);
 """
 
 _initialized_targets: set[str] = set()
@@ -816,6 +878,18 @@ def export_user_data(user_id: str) -> dict[str, Any]:
             """,
             (user_id,),
         ).fetchall()
+        learner_profile_row = conn.execute(
+            "SELECT * FROM learner_profiles WHERE user_id = ?",
+            (user_id,),
+        ).fetchone()
+        roleplay_rows = conn.execute(
+            """
+            SELECT id AS attempt_id, scenario_id, scenario_title, hsk_level, goal_track,
+                   mode, score, target_words_json, matched_words_json, feedback_vi, created_at
+            FROM roleplay_attempts WHERE user_id = ? ORDER BY created_at DESC
+            """,
+            (user_id,),
+        ).fetchall()
 
     profile = format_user_profile(user_row)
     profile_export = {
@@ -841,22 +915,253 @@ def export_user_data(user_id: str) -> dict[str, Any]:
         for r in exam_rows
     ]
 
+    learner_profile_export = (
+        {
+            "current_hsk": int(learner_profile_row["current_hsk"]),
+            "target_hsk": int(learner_profile_row["target_hsk"]),
+            "goal_track": learner_profile_row["goal_track"],
+            "industry_context": learner_profile_row["industry_context"],
+            "onboarding_completed": bool(learner_profile_row["onboarding_completed"]),
+            "llm_opt_in": bool(learner_profile_row["llm_opt_in"]),
+            "updated_at": learner_profile_row["updated_at"],
+        }
+        if learner_profile_row is not None
+        else None
+    )
+
+    roleplay_history_export = [
+        {
+            "attempt_id": r["attempt_id"],
+            "scenario_id": r["scenario_id"],
+            "scenario_title": r["scenario_title"],
+            "hsk_level": int(r["hsk_level"]),
+            "goal_track": r["goal_track"],
+            "mode": r["mode"],
+            "score": int(r["score"]),
+            "target_words": json.loads(r["target_words_json"]),
+            "matched_words": json.loads(r["matched_words_json"]),
+            "feedback_vi": r["feedback_vi"],
+            "created_at": r["created_at"],
+        }
+        for r in roleplay_rows
+    ]
+
     return {
         "exported_at": utc_now_iso(),
         "schema_version": "1.0",
         "profile": profile_export,
+        "learner_profile": learner_profile_export,
         "srs_cards": [dict(r) for r in srs_rows],
         "notes": [dict(r) for r in note_rows],
         "quiz_history": [dict(r) for r in quiz_rows],
         "exam_history": exam_history_export,
+        "roleplay_history": roleplay_history_export,
         "pii_audit": [dict(r) for r in audit_rows],
     }
 
 
+def _today_utc_str() -> str:
+    return datetime.now(UTC).date().isoformat()
+
+
+def _format_learner_profile(row: Mapping[str, Any]) -> dict[str, Any]:
+    today = _today_utc_str()
+    quota_date = str(row["quota_date"] or "")
+    turns_used = int(row["daily_llm_turns"]) if quota_date == today else 0
+    cost_used = round(float(row["daily_llm_cost_usd"]), 6) if quota_date == today else 0.0
+    return {
+        "user_id": row["user_id"],
+        "current_hsk": int(row["current_hsk"]),
+        "target_hsk": int(row["target_hsk"]),
+        "goal_track": str(row["goal_track"]),
+        "industry_context": str(row["industry_context"]),
+        "onboarding_completed": bool(row["onboarding_completed"]),
+        "llm_opt_in": bool(row["llm_opt_in"]),
+        "daily_llm_turns": turns_used,
+        "daily_llm_cost_usd": cost_used,
+        "quota_date": today,
+        "updated_at": str(row["updated_at"]),
+    }
+
+
+def get_or_init_learner_profile(user_id: str) -> dict[str, Any]:
+    """Return learner_profiles row for user_id, lazily creating skippable defaults."""
+    now_iso = utc_now_iso()
+    today = _today_utc_str()
+    with get_conn() as conn:
+        row = conn.execute("SELECT * FROM learner_profiles WHERE user_id = ?", (user_id,)).fetchone()
+        if row is None:
+            conn.execute(
+                """
+                INSERT INTO learner_profiles (
+                    user_id, current_hsk, target_hsk, goal_track, industry_context,
+                    onboarding_completed, llm_opt_in, daily_llm_turns, daily_llm_cost_usd,
+                    quota_date, updated_at
+                ) VALUES (?, 1, 3, 'daily', 'general', 0, 0, 0, 0.0, ?, ?)
+                """,
+                (user_id, today, now_iso),
+            )
+            row = conn.execute("SELECT * FROM learner_profiles WHERE user_id = ?", (user_id,)).fetchone()
+    assert row is not None
+    return _format_learner_profile(row)
+
+
+def upsert_learner_profile(
+    user_id: str,
+    *,
+    current_hsk: int,
+    target_hsk: int,
+    goal_track: str,
+    industry_context: str,
+    onboarding_completed: bool,
+    llm_opt_in: bool,
+) -> dict[str, Any]:
+    """Upsert structured onboarding & coaching preferences for authenticated user_id."""
+    get_or_init_learner_profile(user_id)
+    now_iso = utc_now_iso()
+    with get_conn() as conn:
+        conn.execute(
+            """
+            UPDATE learner_profiles
+            SET current_hsk = ?,
+                target_hsk = ?,
+                goal_track = ?,
+                industry_context = ?,
+                onboarding_completed = ?,
+                llm_opt_in = ?,
+                updated_at = ?
+            WHERE user_id = ?
+            """,
+            (
+                current_hsk,
+                target_hsk,
+                goal_track,
+                industry_context,
+                1 if onboarding_completed else 0,
+                1 if llm_opt_in else 0,
+                now_iso,
+                user_id,
+            ),
+        )
+        row = conn.execute("SELECT * FROM learner_profiles WHERE user_id = ?", (user_id,)).fetchone()
+    assert row is not None
+    return _format_learner_profile(row)
+
+
+def record_llm_quota_usage(user_id: str, *, cost_usd: float) -> dict[str, Any]:
+    """Increment today's LLM turn count and USD spend for user_id."""
+    profile = get_or_init_learner_profile(user_id)
+    today = _today_utc_str()
+    new_turns = profile["daily_llm_turns"] + 1
+    new_cost = round(profile["daily_llm_cost_usd"] + max(0.0, float(cost_usd)), 6)
+    now_iso = utc_now_iso()
+    with get_conn() as conn:
+        conn.execute(
+            """
+            UPDATE learner_profiles
+            SET daily_llm_turns = ?, daily_llm_cost_usd = ?, quota_date = ?, updated_at = ?
+            WHERE user_id = ?
+            """,
+            (new_turns, new_cost, today, now_iso, user_id),
+        )
+        row = conn.execute("SELECT * FROM learner_profiles WHERE user_id = ?", (user_id,)).fetchone()
+    assert row is not None
+    return _format_learner_profile(row)
+
+
+def record_roleplay_attempt(
+    *,
+    user_id: str,
+    scenario_id: str,
+    scenario_title: str,
+    hsk_level: int,
+    goal_track: str,
+    mode: str,
+    score: int,
+    target_words: list[str],
+    matched_words: list[str],
+    feedback_vi: str,
+) -> dict[str, Any]:
+    """Persist score & structured coaching feedback ONLY (zero raw chat transcript stored)."""
+    attempt_id = generate_id("rp")
+    created_at = utc_now_iso()
+    with get_conn() as conn:
+        conn.execute(
+            """
+            INSERT INTO roleplay_attempts (
+                id, user_id, scenario_id, scenario_title, hsk_level, goal_track,
+                mode, score, target_words_json, matched_words_json, feedback_vi, created_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                attempt_id,
+                user_id,
+                scenario_id,
+                scenario_title,
+                hsk_level,
+                goal_track,
+                mode,
+                score,
+                json.dumps(target_words, ensure_ascii=False),
+                json.dumps(matched_words, ensure_ascii=False),
+                feedback_vi,
+                created_at,
+            ),
+        )
+    return {
+        "attempt_id": attempt_id,
+        "scenario_id": scenario_id,
+        "scenario_title": scenario_title,
+        "hsk_level": hsk_level,
+        "goal_track": goal_track,
+        "mode": mode,
+        "score": score,
+        "target_words": target_words,
+        "matched_words": matched_words,
+        "feedback_vi": feedback_vi,
+        "created_at": created_at,
+    }
+
+
+def list_roleplay_attempts(user_id: str, *, limit: int = 20) -> list[dict[str, Any]]:
+    """List recent roleplay coaching attempts for user_id."""
+    safe_limit = max(1, min(50, int(limit)))
+    with get_conn() as conn:
+        rows = conn.execute(
+            """
+            SELECT id AS attempt_id, scenario_id, scenario_title, hsk_level, goal_track,
+                   mode, score, target_words_json, matched_words_json, feedback_vi, created_at
+            FROM roleplay_attempts
+            WHERE user_id = ?
+            ORDER BY created_at DESC
+            LIMIT ?
+            """,
+            (user_id, safe_limit),
+        ).fetchall()
+    return [
+        {
+            "attempt_id": r["attempt_id"],
+            "scenario_id": r["scenario_id"],
+            "scenario_title": r["scenario_title"],
+            "hsk_level": int(r["hsk_level"]),
+            "goal_track": r["goal_track"],
+            "mode": r["mode"],
+            "score": int(r["score"]),
+            "target_words": json.loads(r["target_words_json"]),
+            "matched_words": json.loads(r["matched_words_json"]),
+            "feedback_vi": r["feedback_vi"],
+            "created_at": r["created_at"],
+        }
+        for r in rows
+    ]
+
+
 def delete_user_account_atomically(user_id: str) -> str:
-    """Atomically erase all data belonging to user_id across all 8 tables."""
+    """Atomically erase all data belonging to user_id across all 10 tables."""
     deleted_at = utc_now_iso()
     with get_conn() as conn:
+        conn.execute("DELETE FROM roleplay_attempts WHERE user_id = ?", (user_id,))
+        conn.execute("DELETE FROM learner_profiles WHERE user_id = ?", (user_id,))
         conn.execute("DELETE FROM exam_sessions WHERE user_id = ?", (user_id,))
         conn.execute("DELETE FROM sessions WHERE user_id = ?", (user_id,))
         conn.execute("DELETE FROM srs_cards WHERE user_id = ?", (user_id,))

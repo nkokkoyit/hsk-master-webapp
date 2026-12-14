@@ -65,6 +65,13 @@
           <span class="nav-label">Thi thử HSK 1–6</span>
         </button>
 
+        <button type="button" class="nav-item" role="tab" id="tab-roleplay" aria-selected="false" aria-controls="panel-roleplay" data-tab="roleplay">
+          <span class="nav-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          </span>
+          <span class="nav-label">Luyện Hội thoại AI</span>
+        </button>
+
         <button type="button" class="nav-item" role="tab" id="tab-progress" aria-selected="false" aria-controls="panel-progress" data-tab="progress">
           <span class="nav-icon" aria-hidden="true">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
@@ -165,6 +172,64 @@
               <span class="kpi-hint" id="kpi-quiz-count">0 lượt làm bài kiểm tra</span>
             </article>
           </div>
+
+          <article class="studio-card profile-onboarding-card" id="overview-profile-card" hidden>
+            <div class="section-header">
+              <div>
+                <span class="badge badge-jade">Hồ sơ &amp; Mục tiêu (Có thể bỏ qua)</span>
+                <h2>Cá nhân hóa Lộ trình &amp; Hội thoại AI</h2>
+                <p class="section-desc">Thiết lập trình độ &amp; mục tiêu (giao tiếp, công việc, phỏng vấn) để hệ thống tự chọn tình huống luyện tập gắn với từ vựng SRS yếu của bạn.</p>
+              </div>
+              <button type="button" class="btn btn-outline btn-sm" id="btn-goto-roleplay-from-overview">Mở Luyện Hội thoại AI →</button>
+            </div>
+            <form id="overview-profile-form" class="profile-form-grid">
+              <div class="field-group">
+                <label for="profile-current-hsk" class="field-label">HSK hiện tại</label>
+                <select id="profile-current-hsk" class="input-control">
+                  <option value="1">HSK 1</option>
+                  <option value="2">HSK 2</option>
+                  <option value="3">HSK 3</option>
+                  <option value="4">HSK 4</option>
+                  <option value="5">HSK 5</option>
+                  <option value="6">HSK 6</option>
+                </select>
+              </div>
+              <div class="field-group">
+                <label for="profile-target-hsk" class="field-label">Mục tiêu HSK</label>
+                <select id="profile-target-hsk" class="input-control">
+                  <option value="1">HSK 1</option>
+                  <option value="2">HSK 2</option>
+                  <option value="3" selected>HSK 3</option>
+                  <option value="4">HSK 4</option>
+                  <option value="5">HSK 5</option>
+                  <option value="6">HSK 6</option>
+                </select>
+              </div>
+              <div class="field-group">
+                <label for="profile-goal-track" class="field-label">Chủ đề trọng tâm</label>
+                <select id="profile-goal-track" class="input-control">
+                  <option value="daily">Giao tiếp hàng ngày</option>
+                  <option value="travel">Du lịch &amp; Ẩm thực</option>
+                  <option value="business">Thương mại &amp; Công sở</option>
+                  <option value="tech_interview">Phỏng vấn Kỹ thuật (BOSS 直聘)</option>
+                </select>
+              </div>
+              <div class="field-group">
+                <label for="profile-industry" class="field-label">Ngành nghề</label>
+                <select id="profile-industry" class="input-control">
+                  <option value="general">Tổng quát</option>
+                  <option value="software_it">Công nghệ thông tin / Phần mềm</option>
+                  <option value="ecommerce">Thương mại điện tử</option>
+                  <option value="finance">Tài chính</option>
+                  <option value="hospitality">Du lịch &amp; Dịch vụ</option>
+                </select>
+              </div>
+              <div class="profile-form-actions">
+                <button type="submit" class="btn btn-primary btn-sm" id="btn-save-profile">Lưu mục tiêu</button>
+                <span class="muted-text" id="profile-save-status">Đang dùng mặc định (có thể bỏ qua)</span>
+              </div>
+            </form>
+          </article>
 
           <div class="section-header">
             <div>
@@ -682,6 +747,89 @@
                 <div id="exam-history-list" class="validator-box" aria-live="polite">Chưa có lịch sử thi thử.</div>
               </article>
             </aside>
+          </div>
+        </section>
+
+        <!-- TAB 7: AI ROLEPLAY & INTERVIEW SIMULATOR (HSK v1.5 Move 37) -->
+        <section class="tab-panel" id="panel-roleplay" role="tabpanel" aria-labelledby="tab-roleplay" hidden>
+          <div class="empty-state-card" id="roleplay-guest-state" hidden>
+            <div class="empty-seal" aria-hidden="true">话</div>
+            <h2>Đăng nhập để luyện Hội thoại &amp; Phỏng vấn AI cá nhân hóa</h2>
+            <p>Hệ thống kết hợp hồ sơ mục tiêu và các từ vựng SRS bạn hay quên để tạo tình huống thực chiến (không lưu transcript thô, tuân thủ NĐ 13/2023).</p>
+            <div class="empty-actions">
+              <button type="button" class="btn btn-primary" id="btn-roleplay-demo">Vào học ngay (Demo)</button>
+              <button type="button" class="btn btn-outline" id="btn-roleplay-auth">Đăng nhập / Đăng ký</button>
+            </div>
+          </div>
+
+          <div id="roleplay-authenticated" hidden>
+            <div class="section-header">
+              <div>
+                <h2>Luyện Hội thoại Thực chiến &amp; Phỏng vấn AI</h2>
+                <p class="section-desc">Động cơ Hybrid: Chấm điểm Rubric 0-token mặc định, hoặc bật AI CLIProxyAPI (tối đa 10 lượt/ngày · $0.05/ngày · không lưu transcript thô).</p>
+              </div>
+              <div class="roleplay-controls-row">
+                <select id="roleplay-track-select" class="input-control select-sm" aria-label="Chọn chủ đề hội thoại">
+                  <option value="daily">Giao tiếp hàng ngày</option>
+                  <option value="travel">Du lịch &amp; Ẩm thực</option>
+                  <option value="business">Thương mại &amp; Công sở</option>
+                  <option value="tech_interview">Phỏng vấn Kỹ thuật</option>
+                </select>
+                <button type="button" class="btn btn-primary btn-sm" id="btn-roleplay-next">Tạo tình huống mới</button>
+              </div>
+            </div>
+
+            <div class="roleplay-grid">
+              <article class="studio-card" id="roleplay-scenario-card">
+                <div class="roleplay-meta-row">
+                  <span class="badge badge-jade" id="rp-scenario-role">Đối tác hội thoại</span>
+                  <span class="badge" id="rp-quota-badge">Quota LLM: 0/10 lượt · $0.000/$0.05</span>
+                </div>
+                <h3 id="rp-scenario-title">Đang chuẩn bị tình huống cá nhân hóa...</h3>
+                <div class="rp-prompt-box">
+                  <div class="rp-prompt-zh-row">
+                    <strong class="rp-zh-text" id="rp-prompt-zh"></strong>
+                    <button type="button" class="btn btn-ghost btn-sm" id="btn-rp-speak">🔊 Nghe câu hỏi</button>
+                  </div>
+                  <p class="rp-pinyin-text" id="rp-prompt-pinyin"></p>
+                  <p class="card-desc" id="rp-prompt-vi"></p>
+                  <p class="muted-text" id="rp-rubric-hint"></p>
+                </div>
+
+                <div class="rp-targets-wrap">
+                  <span class="field-label">Từ vựng mục tiêu (ưu tiên từ SRS yếu của bạn):</span>
+                  <div class="rp-target-pills" id="rp-target-pills"></div>
+                </div>
+
+                <form id="roleplay-answer-form" class="rp-answer-form">
+                  <label for="rp-reply-input" class="field-label">Câu trả lời tiếng Trung của bạn (tối đa 600 ký tự — không lưu thô):</label>
+                  <textarea id="rp-reply-input" class="input-control rp-textarea" rows="3" maxlength="600" placeholder="Ví dụ: 您好！我叫明，我是越南软件工程师..."></textarea>
+                  <div class="rp-submit-row">
+                    <label class="rp-optin-label">
+                      <input type="checkbox" id="rp-use-llm-toggle">
+                      <span>Bật nhận xét AI CLIProxyAPI (giới hạn 10 lượt/ngày)</span>
+                    </label>
+                    <button type="submit" class="btn btn-primary" id="btn-rp-submit">Chấm điểm &amp; Nhận xét</button>
+                  </div>
+                </form>
+              </article>
+
+              <article class="studio-card" id="roleplay-feedback-card">
+                <div class="roleplay-meta-row">
+                  <span class="badge badge-vermilion" id="rp-mode-badge">Chế độ: Sẵn sàng</span>
+                  <span class="muted-text">NĐ 13/2023: Không lưu transcript</span>
+                </div>
+                <div class="rp-score-banner" id="rp-score-banner" hidden>
+                  <strong class="rp-score-num" id="rp-score-value">0 / 100</strong>
+                  <p class="card-desc" id="rp-feedback-text"></p>
+                  <div class="rp-missing-actions" id="rp-missing-actions"></div>
+                </div>
+
+                <hr class="divider">
+                <h3>Lịch sử luyện tập gần đây (chỉ lưu điểm &amp; nhận xét)</h3>
+                <div class="rp-history-list" id="roleplay-history-list"></div>
+              </article>
+            </div>
           </div>
         </section>
 

@@ -145,8 +145,8 @@ def test_v14_exam_history_and_nd13_export_postgres_live(monkeypatch: pytest.Monk
 def test_v14_zero_token_contract_parity_and_js_csp_dom_hygiene():
     report = run_parity_check(REPO_ROOT)
     assert report["passed"] is True, f"Parity / JS CSP gate failed: {report}"
-    assert report["backend_routes_count"] == 25
-    assert report["documented_routes_count"] == 25
+    assert report["backend_routes_count"] == 30
+    assert report["documented_routes_count"] == 30
     assert report["dom_xss_sinks_count"] == 0
     assert report["csp_inline_event_props_count"] == 0
     assert report["undefined_dom_helpers_count"] == 0
