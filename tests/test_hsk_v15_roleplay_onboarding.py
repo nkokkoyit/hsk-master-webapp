@@ -197,21 +197,23 @@ def test_v15_hybrid_cliproxy_opt_in_daily_quota_and_fallback(
 
 
 def test_v15_alembic_two_way_migration_and_js_hygiene(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    repo_root = Path(__file__).resolve().parents[1]
     mig_db = tmp_path / "alembic_v15.db"
     monkeypatch.setenv("HSK_DATABASE_URL", f"sqlite:///{mig_db}")
-    cfg = Config("/home/antigravity/nkokkoyit/hsk-master-webapp/alembic.ini")
-    cfg.set_main_option("script_location", "/home/antigravity/nkokkoyit/hsk-master-webapp/alembic")
+    cfg = Config(str(repo_root / "alembic.ini"))
+    cfg.set_main_option("script_location", str(repo_root / "alembic"))
 
     command.upgrade(cfg, "head")
     command.downgrade(cfg, "0001_initial_hsk_schema")
     command.upgrade(cfg, "head")
 
     # Verify JS CSP/DOM Hygiene & Syntax (0 innerHTML, 0 onclick:)
-    app_js = Path("/home/antigravity/nkokkoyit/hsk-master-webapp/src/web/app.js").read_text(encoding="utf-8")
+    app_js_path = repo_root / "src" / "web" / "app.js"
+    app_js = app_js_path.read_text(encoding="utf-8")
     assert ".innerHTML" not in app_js
     assert not re.search(r"\bonclick\s*:", app_js)
     node_chk = subprocess.run(
-        ["node", "--check", "/home/antigravity/nkokkoyit/hsk-master-webapp/src/web/app.js"],
+        ["node", "--check", str(app_js_path)],
         capture_output=True,
         text=True,
         check=False,
