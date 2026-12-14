@@ -25,7 +25,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from src.server import db
+from src.server import db, roleplay_engine
 from src.server.curriculum_data import (
     GRAMMAR_DATA,
     HSK_LEVEL_META,
@@ -1092,6 +1092,125 @@ async def exam_history(
         if not (1 <= parsed_limit <= 50):
             raise APIError(400, "limit must be between 1 and 50", "VALIDATION_ERROR")
     items = _get_exam_engine().list_user_exam_history(user_id=user["id"], limit=parsed_limit)
+    return {"total": len(items), "items": items}
+
+
+# ---------------------------------------------------------------------------
+# HSK v1.5: Closed-Loop Learner Onboarding & Hybrid AI Roleplay Coach
+# ---------------------------------------------------------------------------
+
+
+@app.get("/api/profile")
+async def get_learner_profile(user: CurrentUserDep) -> dict[str, Any]:
+    profile = db.get_or_init_learner_profile(user["id"])
+    return {
+        **profile,
+        "goal_tracks": list(roleplay_engine.GOAL_TRACKS),
+        "industry_contexts": list(roleplay_engine.INDUSTRY_CONTEXTS),
+        "quota": roleplay_engine._quota_summary(profile),
+    }
+
+
+@app.put("/api/profile")
+async def update_learner_profile(request: Request, user: CurrentUserDep) -> dict[str, Any]:
+    body = await _parse_json_object(request)
+    existing = db.get_or_init_learner_profile(user["id"])
+
+    current_hsk = body.get("current_hsk", existing["current_hsk"])
+    target_hsk = body.get("target_hsk", existing["target_hsk"])
+    goal_track = str(body.get("goal_track", existing["goal_track"])).strip()
+    industry_context = str(body.get("industry_context", existing["industry_context"])).strip()
+    onboarding_completed = body.get("onboarding_completed", True)
+    llm_opt_in = body.get("llm_opt_in", existing["llm_opt_in"])
+
+    if isinstance(current_hsk, bool) or not isinstance(current_hsk, int) or not (1 <= current_hsk <= 6):
+        raise APIError(400, "Field 'current_hsk' must be an integer 1..6", "VALIDATION_ERROR")
+    if isinstance(target_hsk, bool) or not isinstance(target_hsk, int) or not (1 <= target_hsk <= 6):
+        raise APIError(400, "Field 'target_hsk' must be an integer 1..6", "VALIDATION_ERROR")
+    if goal_track not in roleplay_engine.GOAL_TRACKS:
+        raise APIError(
+            400,
+            f"Field 'goal_track' must be one of {list(roleplay_engine.GOAL_TRACKS)}",
+            "VALIDATION_ERROR",
+        )
+    if industry_context not in roleplay_engine.INDUSTRY_CONTEXTS:
+        raise APIError(
+            400,
+            f"Field 'industry_context' must be one of {list(roleplay_engine.INDUSTRY_CONTEXTS)}",
+            "VALIDATION_ERROR",
+        )
+    if not isinstance(onboarding_completed, bool) or not isinstance(llm_opt_in, bool):
+        raise APIError(400, "Fields 'onboarding_completed' and 'llm_opt_in' must be booleans", "VALIDATION_ERROR")
+
+    updated = db.upsert_learner_profile(
+        user["id"],
+        current_hsk=current_hsk,
+        target_hsk=target_hsk,
+        goal_track=goal_track,
+        industry_context=industry_context,
+        onboarding_completed=onboarding_completed,
+        llm_opt_in=llm_opt_in,
+    )
+    return {
+        **updated,
+        "goal_tracks": list(roleplay_engine.GOAL_TRACKS),
+        "industry_contexts": list(roleplay_engine.INDUSTRY_CONTEXTS),
+        "quota": roleplay_engine._quota_summary(updated),
+    }
+
+
+@app.post("/api/roleplay/next")
+async def roleplay_next_scenario(request: Request, user: CurrentUserDep) -> dict[str, Any]:
+    body = await _parse_json_object(request) if (request.headers.get("content-length") not in (None, "0")) else {}
+    preferred_track = body.get("goal_track")
+    if preferred_track is not None and str(preferred_track) not in roleplay_engine.GOAL_TRACKS:
+        raise APIError(
+            400,
+            f"Field 'goal_track' must be one of {list(roleplay_engine.GOAL_TRACKS)}",
+            "VALIDATION_ERROR",
+        )
+    return roleplay_engine.get_next_scenario(user["id"], preferred_track=preferred_track)
+
+
+@app.post("/api/roleplay/answer")
+async def roleplay_submit_answer(request: Request, user: CurrentUserDep) -> dict[str, Any]:
+    rate_limiter.check(f"roleplay:{user['id']}", limit=30, window_sec=60)
+    body = await _parse_json_object(request)
+    scenario_id = body.get("scenario_id")
+    user_reply = body.get("user_reply")
+    use_llm = body.get("use_llm", False)
+
+    if not isinstance(scenario_id, str) or not scenario_id.strip():
+        raise APIError(400, "Field 'scenario_id' is required", "VALIDATION_ERROR")
+    if not isinstance(user_reply, str):
+        raise APIError(400, "Field 'user_reply' must be a string", "VALIDATION_ERROR")
+    if not isinstance(use_llm, bool):
+        raise APIError(400, "Field 'use_llm' must be a boolean", "VALIDATION_ERROR")
+
+    try:
+        return roleplay_engine.evaluate_roleplay_answer(
+            user_id=user["id"],
+            scenario_id=scenario_id.strip(),
+            user_reply=user_reply,
+            use_llm=use_llm,
+        )
+    except LookupError as exc:
+        raise APIError(404, str(exc), "NOT_FOUND") from exc
+    except ValueError as exc:
+        raise APIError(400, str(exc), "VALIDATION_ERROR") from exc
+
+
+@app.get("/api/roleplay/history")
+async def roleplay_history(user: CurrentUserDep, limit: str | None = None) -> dict[str, Any]:
+    parsed_limit = 20
+    if limit is not None and limit != "":
+        try:
+            parsed_limit = int(limit)
+        except ValueError as exc:
+            raise APIError(400, "limit must be an integer between 1 and 50", "VALIDATION_ERROR") from exc
+        if not (1 <= parsed_limit <= 50):
+            raise APIError(400, "limit must be between 1 and 50", "VALIDATION_ERROR")
+    items = db.list_roleplay_attempts(user["id"], limit=parsed_limit)
     return {"total": len(items), "items": items}
 
 

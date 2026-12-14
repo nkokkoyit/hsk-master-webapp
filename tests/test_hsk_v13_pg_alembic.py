@@ -39,6 +39,8 @@ EXPECTED_TABLES = {
     "quiz_attempts",
     "pii_audit",
     "exam_sessions",
+    "learner_profiles",
+    "roleplay_attempts",
 }
 
 EXPECTED_INDEXES = {
@@ -49,6 +51,8 @@ EXPECTED_INDEXES = {
     "quiz_attempts": {"idx_quiz_user_date"},
     "pii_audit": {"idx_pii_audit_user"},
     "exam_sessions": {"idx_exam_user_status"},
+    "learner_profiles": set(),
+    "roleplay_attempts": {"idx_roleplay_user_date"},
 }
 
 
