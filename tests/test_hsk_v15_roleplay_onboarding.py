@@ -219,3 +219,35 @@ def test_v15_alembic_two_way_migration_and_js_hygiene(tmp_path: Path, monkeypatc
         check=False,
     )
     assert node_chk.returncode == 0, node_chk.stderr
+
+
+def test_adlc30_mutation_and_crystallized_rule_regression() -> None:
+    """Regression guards distilled by ADLC 3.0 Mutation Gate & Rule Crystallizer.
+
+    1. Kills GUARD_REMOVAL surviving mutants on src/server/security.py lines 144 & 147.
+    2. Enforces HSK-RULE-NO-HARDCODED-HOME across src/ and tests/.
+    """
+    from src.server import db_adapter, security
+
+    # Kills line 144 GUARD_REMOVAL (_PHONE_ALLOWED_RE check masked by digit-count check)
+    with pytest.raises(ValueError, match="Invalid phone number format"):
+        security.validate_phone("0912-abc-6789")
+
+    # Kills line 147 GUARD_REMOVAL (digit count < 7 or > 15 while string length >= 7)
+    with pytest.raises(ValueError, match="between 7 and 15 digits"):
+        security.validate_phone("---123456---")
+    with pytest.raises(ValueError, match="between 7 and 15 digits"):
+        security.validate_phone("1234567890123456")
+
+    # Valid phone still passes cleanly
+    assert security.validate_phone("+84 (0) 912.345.678") == "+84 (0) 912.345.678"
+
+    # Crystallized rule HSK-RULE-NO-HARDCODED-HOME: portable DEFAULT_DB_PATH & 0 hardcoded home paths
+    repo_root = Path(__file__).resolve().parents[1]
+    assert db_adapter.DEFAULT_DB_PATH == repo_root / "data" / "hsk_master.db"
+    forbidden_prefix = "/home/" + "antigravity"
+    for folder in (repo_root / "src" / "server", repo_root / "tests"):
+        for py_file in folder.glob("*.py"):
+            content = py_file.read_text(encoding="utf-8")
+            assert forbidden_prefix not in content, f"Hardcoded local path found in {py_file.name}"
+
