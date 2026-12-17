@@ -41,6 +41,10 @@ EXPECTED_TABLES = {
     "exam_sessions",
     "learner_profiles",
     "roleplay_attempts",
+    "placement_results_v2",
+    "study_plans_v2",
+    "exam_v2_sessions",
+    "ai_grading_evaluations_v2",
 }
 
 EXPECTED_INDEXES = {
@@ -53,6 +57,10 @@ EXPECTED_INDEXES = {
     "exam_sessions": {"idx_exam_user_status"},
     "learner_profiles": set(),
     "roleplay_attempts": {"idx_roleplay_user_date"},
+    "placement_results_v2": {"idx_placement_v2_user"},
+    "study_plans_v2": set(),
+    "exam_v2_sessions": {"idx_exam_v2_user"},
+    "ai_grading_evaluations_v2": {"idx_ai_eval_v2_user"},
 }
 
 

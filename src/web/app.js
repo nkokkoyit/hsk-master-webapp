@@ -20,13 +20,29 @@ const TONE_META = {
 };
 
 const TAB_TITLES = {
+  studio: {
+    title: "HSK Master 2.0 — Định vị & Lộ trình Thi Chứng chỉ",
+    subtitle: "Song chuẩn HSK 3.0 (áp dụng 13/12/2026) & HSK 2.0 · 7.419 từ + Hán-Việt + 2.639 nét SVG",
+  },
+  catalog: {
+    title: "Từ điển 7.419+ Từ HSK 3.0/2.0 & Luyện Viết Nét SVG",
+    subtitle: "100% Âm Hán-Việt Unihan · 2.639 chữ Hán hoạt ảnh & tự tô nét chuẩn MakeMeAHanzi",
+  },
+  "cti-exam": {
+    title: "Phòng Thi Thử Chuẩn CTI (HSK 1–6)",
+    subtitle: "Bấm giờ máy tính iBT · Audio Nghe khóa lượt phát (2 lần L1–3 / 1 lần L4–6) · Chấm thang 200/300",
+  },
+  "ai-studio": {
+    title: "Chấm Tự Luận Viết AI & HSK Speaking 3–6 (HSKK)",
+    subtitle: "Rubric 4 trụ cột CTI qua CLIProxyAPI · Chống Prompt Injection · NĐ 13 không lưu Raw Audio",
+  },
   overview: {
-    title: "Tổng quan & Lộ trình HSK 1–6",
+    title: "Tổng quan Cá nhân HSK 1–6",
     subtitle: "Chuẩn giáo trình HSK từ A1 đến C2 · Giọng đọc zh-CN",
   },
   vocab: {
-    title: "Học Từ vựng & Ngữ pháp",
-    subtitle: "60 từ vựng cốt lõi & 12 cấu trúc ngữ pháp HSK 1–6 kèm ghi chú cá nhân",
+    title: "Ngữ pháp & Ghi chú Cá nhân",
+    subtitle: "12 cấu trúc ngữ pháp HSK 1–6 & ghi chú cá nhân đồng bộ DB",
   },
   srs: {
     title: "Ôn tập Flashcards SRS (SM-2)",
@@ -37,12 +53,12 @@ const TAB_TITLES = {
     subtitle: "Biểu đồ cao độ 5 mức, chuyển đổi Pinyin có dấu NFC & luyện nghe thanh điệu",
   },
   quiz: {
-    title: "Làm Bài Quiz HSK",
+    title: "Làm Bài Quiz Nhanh HSK",
     subtitle: "Kiểm tra nhanh theo cấp độ · Tự động thêm từ sai vào bộ ôn tập SRS",
   },
   exam: {
-    title: "Thi thử HSK 1–6 (Move-37 Engine)",
-    subtitle: "Đề thi 3 kỹ năng chuẩn 300 điểm · Move-37 Checkpoint · Kiểm định giáo trình 0-Token",
+    title: "Đề Pilot Legacy (HSK v1.1)",
+    subtitle: "Đề thi mẫu v1.1 tương thích ngược & kiểm định giáo trình 0-Token",
   },
   roleplay: {
     title: "Luyện Hội thoại Thực chiến & Phỏng vấn AI",
@@ -70,7 +86,25 @@ const TONE_DRILL_BANK = [
 ];
 
 const state = {
-  activeTab: "overview",
+  activeTab: "studio",
+  v2Standard: "hsk30",
+  v2CatalogLevel: 1,
+  v2CatalogQuery: "",
+  v2CatalogPage: 1,
+  v2StrokeData: null,
+  v2StrokeStep: 0,
+  v2StrokeAnimTimer: null,
+  v2DrawMode: false,
+  v2PlacementItems: [],
+  v2PlacementAnswers: {},
+  v2ExamPaper: null,
+  v2ExamObjAnswers: {},
+  v2ExamWrtResponses: {},
+  v2ExamReplayCounts: {},
+  v2ExamTimerId: null,
+  v2ExamSecondsLeft: 0,
+  v2SpeakingTasks: [],
+  v2ActiveSpeakingTask: null,
   token: null,
   user: null,
   speechRate: 1.0,
@@ -558,7 +592,19 @@ function switchTab(tabName) {
 }
 
 function refreshActiveTabData() {
-  if (state.activeTab === "overview") {
+  if (state.activeTab === "studio") {
+    loadV2StudioTab();
+  } else if (state.activeTab === "catalog") {
+    loadV2CatalogVocab();
+    if (!state.v2StrokeData) {
+      loadV2HanziStroke("汉");
+    }
+  } else if (state.activeTab === "cti-exam") {
+    loadV2ExamHistory();
+  } else if (state.activeTab === "ai-studio") {
+    loadV2SpeakingTasks();
+    loadV2EvaluationHistory();
+  } else if (state.activeTab === "overview") {
     loadOverviewData();
     loadOverviewProfile();
   } else if (state.activeTab === "vocab") {
@@ -2679,6 +2725,909 @@ async function loadRoleplayTab() {
 }
 
 /* ==========================================================================
+   HSK Master v2.0 Exam Studio Controller (Zero-XSS DOM + All 15 /api/v2/* APIs)
+   ========================================================================== */
+
+function v2ClearNode(el) {
+  if (!el) return;
+  while (el.firstChild) {
+    el.removeChild(el.firstChild);
+  }
+}
+
+function v2Node(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined && text !== null) node.textContent = String(text);
+  return node;
+}
+
+function v2SpeakText(text, pitchOffset) {
+  if (!text) return;
+  if (typeof window.speechSynthesis === "undefined") {
+    showToast("Trình duyệt không hỗ trợ đọc giọng nói zh-CN.", "info");
+    return;
+  }
+  try {
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.lang = "zh-CN";
+    utter.rate = state.speechRate || 1.0;
+    utter.pitch = pitchOffset || 1.0;
+    if (state.zhVoice) utter.voice = state.zhVoice;
+    window.speechSynthesis.speak(utter);
+  } catch (_err) {
+    // non-fatal
+  }
+}
+
+function v2SetStandard(std) {
+  state.v2Standard = std === "hsk20" ? "hsk20" : "hsk30";
+  document.querySelectorAll(".std-btn").forEach((btn) => {
+    const active = btn.dataset.std === state.v2Standard;
+    btn.classList.toggle("active", active);
+    btn.setAttribute("aria-pressed", String(active));
+  });
+  const badge = $("v2-bp-std-badge");
+  if (badge) {
+    badge.textContent =
+      state.v2Standard === "hsk30"
+        ? "Chuẩn CTI HSK 3.0 (áp dụng 13/12/2026)"
+        : "Chuẩn CTI HSK 2.0 (Chuyển tiếp)";
+  }
+  if (state.activeTab === "studio") loadV2StudioTab();
+  if (state.activeTab === "catalog") {
+    state.v2CatalogPage = 1;
+    loadV2CatalogVocab();
+  }
+}
+
+async function loadV2StudioTab() {
+  try {
+    const stats = await apiFetch("/api/v2/catalog/stats");
+    if ($("v2-stat-words")) $("v2-stat-words").textContent = Number(stats.total_unique_words || 0).toLocaleString("vi-VN");
+    if ($("v2-stat-hv")) {
+      const pct = stats.total_unique_words ? Math.round((stats.han_viet_covered / stats.total_unique_words) * 100) : 100;
+      $("v2-stat-hv").textContent = `${pct}%`;
+    }
+    if ($("v2-stat-strokes")) $("v2-stat-strokes").textContent = Number(stats.stroke_characters_available || 0).toLocaleString("vi-VN");
+    if ($("v2-stat-vi")) $("v2-stat-vi").textContent = `${Number(stats.vi_enriched_count || 0).toLocaleString("vi-VN")}+`;
+  } catch (_err) {
+    // non-fatal
+  }
+
+  try {
+    const bpResp = await apiFetch(`/api/v2/blueprints?standard=${encodeURIComponent(state.v2Standard)}`);
+    renderV2Blueprints(bpResp.exam_levels || []);
+  } catch (_err) {
+    // non-fatal
+  }
+
+  if (state.token) {
+    try {
+      const sp = await apiFetch("/api/v2/study-plan");
+      if (sp && sp.plan) renderV2StudyPlan(sp.plan);
+    } catch (_err) {
+      // non-fatal
+    }
+  }
+}
+
+function renderV2Blueprints(levels) {
+  const grid = $("v2-blueprint-grid");
+  if (!grid) return;
+  v2ClearNode(grid);
+  levels.forEach((bp) => {
+    const card = v2Node("div", "v2-bp-card");
+    card.appendChild(v2Node("div", "v2-bp-title", bp.title));
+    card.appendChild(
+      v2Node(
+        "div",
+        "v2-bp-meta",
+        `Từ vựng: ${Number(bp.vocab_target).toLocaleString("vi-VN")} · ${bp.total_questions} câu · ${bp.duration_minutes} phút · Thang ${bp.max_score}đ (đỗ ${bp.pass_score}đ)`
+      )
+    );
+    card.appendChild(
+      v2Node(
+        "div",
+        "v2-bp-meta",
+        `Audio Nghe: tối đa ${bp.max_audio_replays} lần · Pinyin: ${bp.show_pinyin ? "Có" : "Ẩn"} · Viết: ${bp.has_writing ? "Có" : "Không"} · Nói bắt buộc: ${bp.mandatory_speaking ? "HSK Speaking " + bp.level : "Không"}`
+      )
+    );
+    const goBtn = v2Node("button", "btn btn-outline btn-sm", `Thi thử HSK ${bp.level}`);
+    goBtn.type = "button";
+    goBtn.addEventListener("click", () => {
+      if ($("v2-exam-level")) $("v2-exam-level").value = String(bp.level);
+      switchTab("cti-exam");
+    });
+    card.appendChild(goBtn);
+    grid.appendChild(card);
+  });
+}
+
+async function startV2PlacementTest() {
+  const area = $("v2-placement-area");
+  const resBox = $("v2-placement-result");
+  if (!area) return;
+  v2ClearNode(area);
+  if (resBox) resBox.hidden = true;
+  state.v2PlacementAnswers = {};
+
+  try {
+    const data = await apiFetch("/api/v2/placement/test");
+    state.v2PlacementItems = data.items || [];
+    state.v2PlacementItems.forEach((item, idx) => {
+      const card = v2Node("div", "v2-q-card");
+      card.appendChild(v2Node("strong", "", `Câu ${idx + 1}/${state.v2PlacementItems.length} · ${item.prompt_vi}`));
+      if (item.prompt_zh) card.appendChild(v2Node("div", "v2-hanzi-lg", item.prompt_zh));
+      if (item.pinyin) card.appendChild(v2Node("div", "muted-text", item.pinyin));
+
+      const opts = v2Node("div", "v2-opt-list");
+      (item.options || []).forEach((optText, oIdx) => {
+        const b = v2Node("button", "v2-opt-btn", `${String.fromCharCode(65 + oIdx)}. ${optText}`);
+        b.type = "button";
+        b.addEventListener("click", () => {
+          state.v2PlacementAnswers[item.id] = oIdx;
+          opts.querySelectorAll(".v2-opt-btn").forEach((x) => x.classList.remove("selected"));
+          b.classList.add("selected");
+        });
+        opts.appendChild(b);
+      });
+      card.appendChild(opts);
+      area.appendChild(card);
+    });
+
+    const submitBtn = v2Node("button", "btn btn-primary", "Chấm điểm Định vị & Gợi ý Lộ trình");
+    submitBtn.type = "button";
+    submitBtn.addEventListener("click", submitV2PlacementTest);
+    area.appendChild(submitBtn);
+  } catch (err) {
+    showToast(err.message || "Không tải được bài test đầu vào.", "error");
+  }
+}
+
+async function submitV2PlacementTest() {
+  if (!state.token) {
+    await loginDemoAccount();
+  }
+  const resBox = $("v2-placement-result");
+  try {
+    const res = await apiFetch("/api/v2/placement/submit", {
+      method: "POST",
+      body: JSON.stringify({ answers: state.v2PlacementAnswers }),
+    });
+    if (resBox) {
+      v2ClearNode(resBox);
+      resBox.hidden = false;
+      resBox.appendChild(v2Node("strong", "", `Kết quả: ${res.total_correct}/${res.total_questions} câu đúng (${res.accuracy_pct}%)`));
+      resBox.appendChild(v2Node("p", "", res.recommendation_vi));
+      const skillsText = Object.entries(res.skill_scores || {})
+        .map(([k, v]) => `${k}: ${v}%`)
+        .join(" · ");
+      resBox.appendChild(v2Node("p", "muted-text", `Điểm theo kỹ năng: ${skillsText}`));
+    }
+    if ($("v2-plan-cur")) $("v2-plan-cur").value = String(res.estimated_current_level || 0);
+    if ($("v2-plan-tgt")) $("v2-plan-tgt").value = String(res.recommended_target_level || 3);
+    if ($("v2-plan-weak") && res.weakest_skill) $("v2-plan-weak").value = res.weakest_skill;
+    showToast("Đã định vị trình độ và đồng bộ gợi ý sang Lộ trình ôn thi!", "success");
+  } catch (err) {
+    showToast(err.message || "Lỗi chấm bài định vị.", "error");
+  }
+}
+
+async function saveV2StudyPlan(ev) {
+  ev.preventDefault();
+  if (!state.token) {
+    await loginDemoAccount();
+  }
+  const payload = {
+    standard: state.v2Standard,
+    current_level: Number($("v2-plan-cur")?.value || 0),
+    target_level: Number($("v2-plan-tgt")?.value || 3),
+    exam_date: $("v2-plan-date")?.value || "",
+    daily_minutes: Number($("v2-plan-mins")?.value || 45),
+    weak_skill: $("v2-plan-weak")?.value || "listening",
+  };
+  try {
+    const res = await apiFetch("/api/v2/study-plan", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+    if (res && res.plan) renderV2StudyPlan(res.plan);
+    showToast("Đã lưu lộ trình ôn thi cá nhân hóa!", "success");
+  } catch (err) {
+    showToast(err.message || "Không thể lưu lộ trình.", "error");
+  }
+}
+
+function renderV2StudyPlan(plan) {
+  const box = $("v2-study-plan-output");
+  if (!box) return;
+  v2ClearNode(box);
+  if ($("v2-plan-date") && plan.exam_date) $("v2-plan-date").value = plan.exam_date;
+  const summary = v2Node(
+    "div",
+    "v2-info-banner",
+    `Mục tiêu ${String(plan.standard || "hsk30").toUpperCase()} HSK ${plan.target_level} (ngày thi ${plan.exam_date}, còn ${plan.days_remaining} ngày): học ${plan.daily_new_words} từ mới/ngày · ôn ${plan.daily_srs_reviews} thẻ SRS/ngày · ${plan.weekly_mock_exams} đề bấm giờ/tuần (${plan.words_to_master} từ cần chinh phục).`
+  );
+  box.appendChild(summary);
+  (plan.milestones || []).forEach((m) => {
+    const row = v2Node("div", "v2-milestone-item");
+    row.appendChild(v2Node("strong", "", `${m.phase} (${m.days} ngày)`));
+    row.appendChild(v2Node("div", "", m.focus));
+    box.appendChild(row);
+  });
+}
+
+/* --- V2 Tab B: 7,419-Word Dual-Standard Dictionary & MakeMeAHanzi SVG Strokes --- */
+
+async function loadV2CatalogVocab() {
+  const grid = $("v2-vocab-grid");
+  const meta = $("v2-cat-meta");
+  const pageInfo = $("v2-cat-page-info");
+  const badge = $("v2-cat-badge");
+  if (!grid) return;
+
+  const qs = new URLSearchParams({
+    standard: state.v2Standard,
+    level: String(state.v2CatalogLevel),
+    q: state.v2CatalogQuery,
+    page: String(state.v2CatalogPage),
+    page_size: "12",
+  });
+  try {
+    const res = await apiFetch(`/api/v2/catalog/vocab?${qs.toString()}`);
+    if (badge) {
+      badge.textContent = `Chuẩn ${String(res.standard).toUpperCase()} · HSK ${res.level} (${Number(res.total).toLocaleString("vi-VN")} từ)`;
+    }
+    if (meta) {
+      meta.textContent = `Tìm thấy ${Number(res.total).toLocaleString("vi-VN")} từ chuẩn ${String(res.standard).toUpperCase()} cấp ${res.level} · Hiển thị trang ${res.page}/${res.total_pages}`;
+    }
+    if (pageInfo) pageInfo.textContent = `Trang ${res.page} / ${res.total_pages}`;
+    if ($("btn-v2-cat-prev")) $("btn-v2-cat-prev").disabled = res.page <= 1;
+    if ($("btn-v2-cat-next")) $("btn-v2-cat-next").disabled = res.page >= res.total_pages;
+
+    v2ClearNode(grid);
+    (res.items || []).forEach((word) => {
+      const card = v2Node("div", "v2-word-card");
+      const top = v2Node("div", "v2-word-top");
+      top.appendChild(v2Node("span", "v2-hanzi-lg", word.hanzi));
+      top.appendChild(v2Node("span", "muted-text", word.pinyin));
+      card.appendChild(top);
+
+      if (word.han_viet) {
+        const hvRow = v2Node("div");
+        hvRow.appendChild(v2Node("span", "v2-hv-badge", `Hán-Việt: ${word.han_viet}`));
+        card.appendChild(hvRow);
+      }
+      card.appendChild(v2Node("div", "", word.meaning_vi || word.meaning_en || ""));
+
+      const acts = v2Node("div", "v2-word-actions");
+      const listenBtn = v2Node("button", "btn btn-outline btn-sm", "🔊 Nghe");
+      listenBtn.type = "button";
+      listenBtn.addEventListener("click", () => v2SpeakText(word.hanzi, 1.0));
+      acts.appendChild(listenBtn);
+
+      if (word.has_strokes) {
+        const firstHanzi = Array.from(word.hanzi).find((c) => c >= "\u4e00" && c <= "\u9fff") || word.hanzi[0];
+        const strokeBtn = v2Node("button", "btn btn-outline btn-sm", `✍ Nét 「${firstHanzi}」`);
+        strokeBtn.type = "button";
+        strokeBtn.addEventListener("click", () => loadV2HanziStroke(firstHanzi));
+        acts.appendChild(strokeBtn);
+      }
+      card.appendChild(acts);
+      grid.appendChild(card);
+    });
+  } catch (err) {
+    if (meta) meta.textContent = err.message || "Không tải được từ điển.";
+  }
+}
+
+async function loadV2HanziStroke(charInput) {
+  const ch = (charInput || "").trim().slice(0, 1);
+  if (!ch) return;
+  if ($("v2-stroke-char-input")) $("v2-stroke-char-input").value = ch;
+  try {
+    const data = await apiFetch(`/api/v2/strokes/${encodeURIComponent(ch)}`);
+    state.v2StrokeData = data;
+    state.v2StrokeStep = (data.strokes || []).length;
+    if ($("v2-stroke-meta")) {
+      $("v2-stroke-meta").textContent =
+        `Chữ 「${data.char}」 (${data.pinyin || "—"}) · Hán-Việt: ${data.han_viet || "—"} · Bộ thủ: ${data.radical || "—"} · ${data.stroke_count} nét · Cấu tạo: ${data.decomposition || "—"}`;
+    }
+    renderV2StrokeSvg(state.v2StrokeStep);
+    if ($("v2-stroke-status")) {
+      $("v2-stroke-status").textContent = `Đã nạp ${data.stroke_count} nét chuẩn MakeMeAHanzi cho 「${data.char}」.`;
+    }
+  } catch (err) {
+    if ($("v2-stroke-status")) $("v2-stroke-status").textContent = err.message || `Chưa có dữ liệu nét cho 「${ch}」.`;
+  }
+}
+
+function renderV2StrokeSvg(visibleCount) {
+  const svg = $("v2-stroke-svg");
+  const data = state.v2StrokeData;
+  if (!svg || !data) return;
+  v2ClearNode(svg);
+
+  const svgNS = "http://www.w3.org/2000/svg";
+  const group = document.createElementNS(svgNS, "g");
+  group.setAttribute("transform", "scale(1, -1) translate(0, -900)");
+
+  (data.strokes || []).forEach((d, idx) => {
+    const path = document.createElementNS(svgNS, "path");
+    path.setAttribute("d", d);
+    if (idx < visibleCount) {
+      path.setAttribute("fill", idx === visibleCount - 1 ? "#b91c1c" : "#0f172a");
+    } else {
+      path.setAttribute("fill", "rgba(148, 163, 184, 0.25)");
+    }
+    group.appendChild(path);
+  });
+  svg.appendChild(group);
+}
+
+function animateV2Strokes() {
+  const data = state.v2StrokeData;
+  if (!data || !data.strokes || !data.strokes.length) return;
+  if (state.v2StrokeAnimTimer) clearInterval(state.v2StrokeAnimTimer);
+  state.v2StrokeStep = 0;
+  renderV2StrokeSvg(0);
+  state.v2StrokeAnimTimer = setInterval(() => {
+    state.v2StrokeStep += 1;
+    renderV2StrokeSvg(state.v2StrokeStep);
+    if ($("v2-stroke-status")) {
+      $("v2-stroke-status").textContent = `Nét ${state.v2StrokeStep} / ${data.strokes.length} — ${data.char}`;
+    }
+    if (state.v2StrokeStep >= data.strokes.length) {
+      clearInterval(state.v2StrokeAnimTimer);
+      state.v2StrokeAnimTimer = null;
+    }
+  }, 550);
+}
+
+function initV2DrawCanvas() {
+  const canvas = $("v2-draw-canvas");
+  if (!canvas) return;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+  let drawing = false;
+  let strokeCountDrawn = 0;
+
+  function getPos(ev) {
+    const rect = canvas.getBoundingClientRect();
+    const clientX = ev.touches ? ev.touches[0].clientX : ev.clientX;
+    const clientY = ev.touches ? ev.touches[0].clientY : ev.clientY;
+    return {
+      x: ((clientX - rect.left) / rect.width) * canvas.width,
+      y: ((clientY - rect.top) / rect.height) * canvas.height,
+    };
+  }
+
+  function startDraw(ev) {
+    drawing = true;
+    strokeCountDrawn += 1;
+    const p = getPos(ev);
+    ctx.strokeStyle = "#0f766e";
+    ctx.lineWidth = 10;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.beginPath();
+    ctx.moveTo(p.x, p.y);
+  }
+
+  function moveDraw(ev) {
+    if (!drawing) return;
+    ev.preventDefault();
+    const p = getPos(ev);
+    ctx.lineTo(p.x, p.y);
+    ctx.stroke();
+  }
+
+  function endDraw() {
+    if (!drawing) return;
+    drawing = false;
+    const target = state.v2StrokeData ? state.v2StrokeData.stroke_count : 0;
+    if ($("v2-stroke-status") && target) {
+      $("v2-stroke-status").textContent = `Bạn đã vẽ ${strokeCountDrawn}/${target} nét cho chữ 「${state.v2StrokeData.char}」.`;
+    }
+  }
+
+  canvas.addEventListener("mousedown", startDraw);
+  canvas.addEventListener("mousemove", moveDraw);
+  window.addEventListener("mouseup", endDraw);
+  canvas.addEventListener("touchstart", startDraw, { passive: false });
+  canvas.addEventListener("touchmove", moveDraw, { passive: false });
+  canvas.addEventListener("touchend", endDraw);
+
+  $("btn-v2-clear-draw")?.addEventListener("click", () => {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    strokeCountDrawn = 0;
+    if ($("v2-stroke-status")) $("v2-stroke-status").textContent = "Đã xóa bảng vẽ — mời bạn viết lại.";
+  });
+}
+
+/* --- V2 Tab C: Dual-Standard CTI Timed Exam Studio --- */
+
+function stopV2ExamTimer() {
+  if (state.v2ExamTimerId) {
+    clearInterval(state.v2ExamTimerId);
+    state.v2ExamTimerId = null;
+  }
+}
+
+function updateV2TimerDisplay() {
+  const pill = $("v2-exam-timer");
+  if (!pill) return;
+  const mins = Math.floor(state.v2ExamSecondsLeft / 60);
+  const secs = state.v2ExamSecondsLeft % 60;
+  pill.textContent = `⏱ ${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+}
+
+async function startV2Exam() {
+  if (!state.token) {
+    await loginDemoAccount();
+  }
+  const level = Number($("v2-exam-level")?.value || 3);
+  const mode = $("v2-exam-mode")?.value || "sprint";
+  try {
+    const paper = await apiFetch("/api/v2/exam/generate", {
+      method: "POST",
+      body: JSON.stringify({ standard: state.v2Standard, level, mode }),
+    });
+    state.v2ExamPaper = paper;
+    state.v2ExamObjAnswers = {};
+    state.v2ExamWrtResponses = {};
+    state.v2ExamReplayCounts = {};
+    renderV2ExamPaper(paper);
+
+    stopV2ExamTimer();
+    state.v2ExamSecondsLeft = Math.max(60, Number(paper.duration_minutes || 15) * 60);
+    if ($("v2-exam-timer")) $("v2-exam-timer").hidden = false;
+    updateV2TimerDisplay();
+    state.v2ExamTimerId = setInterval(() => {
+      state.v2ExamSecondsLeft = Math.max(0, state.v2ExamSecondsLeft - 1);
+      updateV2TimerDisplay();
+      if (state.v2ExamSecondsLeft <= 0) {
+        stopV2ExamTimer();
+        submitV2Exam();
+      }
+    }, 1000);
+  } catch (err) {
+    showToast(err.message || "Không thể phát đề thi.", "error");
+  }
+}
+
+function renderV2ExamPaper(paper) {
+  const banner = $("v2-exam-blueprint-banner");
+  const container = $("v2-exam-paper");
+  const submitBar = $("v2-exam-submit-bar");
+  const reportBox = $("v2-exam-report");
+  if (!container) return;
+
+  if (reportBox) reportBox.hidden = true;
+  if (submitBar) submitBar.hidden = false;
+  if (banner) {
+    banner.hidden = false;
+    const bp = paper.blueprint;
+    banner.textContent = `${bp.title} · Thời gian phiên: ${paper.duration_minutes} phút · Khóa lượt nghe Audio: tối đa ${bp.max_audio_replays} lần/câu · Thang ${bp.max_score}đ (Đỗ ≥ ${bp.pass_score}đ)`;
+  }
+
+  v2ClearNode(container);
+
+  // 1. Listening Section
+  container.appendChild(v2Node("div", "v2-exam-section-head", `I. Nghe hiểu (听力 · Tối đa ${paper.blueprint.max_audio_replays} lượt phát)`));
+  (paper.listening_items || []).forEach((it, idx) => {
+    const card = v2Node("div", "v2-q-card");
+    card.appendChild(v2Node("strong", "", `Câu ${idx + 1} · ${it.part_label}`));
+
+    const audioRow = v2Node("div", "v2-inline-actions");
+    audioRow.style.margin = "0.45rem 0";
+    const playBtn = v2Node("button", "btn btn-outline btn-sm", `🔊 Phát Audio (0/${it.max_replays} lượt)`);
+    playBtn.type = "button";
+    playBtn.addEventListener("click", () => {
+      const used = state.v2ExamReplayCounts[it.item_id] || 0;
+      if (used >= it.max_replays) {
+        showToast(`Đã hết ${it.max_replays} lượt phát Audio chuẩn CTI cho câu này!`, "info");
+        return;
+      }
+      state.v2ExamReplayCounts[it.item_id] = used + 1;
+      playBtn.textContent = `🔊 Đã phát (${used + 1}/${it.max_replays} lượt)`;
+      if (used + 1 >= it.max_replays) playBtn.disabled = true;
+      v2SpeakText(it.audio_script, idx % 2 === 0 ? 1.0 : 1.12);
+    });
+    audioRow.appendChild(playBtn);
+    if (it.pinyin) audioRow.appendChild(v2Node("span", "muted-text", it.pinyin));
+    card.appendChild(audioRow);
+
+    card.appendChild(v2Node("p", "", it.question_vi));
+    const opts = v2Node("div", "v2-opt-list");
+    (it.options || []).forEach((o, oIdx) => {
+      const b = v2Node("button", "v2-opt-btn", `${String.fromCharCode(65 + oIdx)}. ${o}`);
+      b.type = "button";
+      b.addEventListener("click", () => {
+        state.v2ExamObjAnswers[it.item_id] = oIdx;
+        opts.querySelectorAll(".v2-opt-btn").forEach((x) => x.classList.remove("selected"));
+        b.classList.add("selected");
+      });
+      opts.appendChild(b);
+    });
+    card.appendChild(opts);
+    container.appendChild(card);
+  });
+
+  // 2. Reading Section
+  container.appendChild(v2Node("div", "v2-exam-section-head", "II. Đọc hiểu (阅读)"));
+  (paper.reading_items || []).forEach((it, idx) => {
+    const card = v2Node("div", "v2-q-card");
+    card.appendChild(v2Node("strong", "", `Câu ${idx + 1} · ${it.part_label}`));
+    if (it.passage_zh) card.appendChild(v2Node("div", "v2-hanzi-lg", it.passage_zh));
+    if (it.pinyin) card.appendChild(v2Node("div", "muted-text", it.pinyin));
+    card.appendChild(v2Node("p", "", it.question_vi));
+    const opts = v2Node("div", "v2-opt-list");
+    (it.options || []).forEach((o, oIdx) => {
+      const b = v2Node("button", "v2-opt-btn", `${String.fromCharCode(65 + oIdx)}. ${o}`);
+      b.type = "button";
+      b.addEventListener("click", () => {
+        state.v2ExamObjAnswers[it.item_id] = oIdx;
+        opts.querySelectorAll(".v2-opt-btn").forEach((x) => x.classList.remove("selected"));
+        b.classList.add("selected");
+      });
+      opts.appendChild(b);
+    });
+    card.appendChild(opts);
+    container.appendChild(card);
+  });
+
+  // 3. Writing Section (if applicable)
+  if ((paper.writing_items || []).length > 0) {
+    container.appendChild(v2Node("div", "v2-exam-section-head", "III. Viết (书写)"));
+    paper.writing_items.forEach((wt, idx) => {
+      const card = v2Node("div", "v2-q-card");
+      card.appendChild(v2Node("strong", "", `Nhiệm vụ ${idx + 1} · ${wt.standard_note}`));
+      card.appendChild(v2Node("p", "", wt.prompt_vi));
+      card.appendChild(v2Node("div", "muted-text", wt.prompt_zh));
+      const ta = document.createElement("textarea");
+      ta.className = "input-control v2-hanzi-textarea";
+      ta.rows = wt.min_chars >= 60 ? 5 : 2;
+      ta.placeholder = `Nhập câu trả lời chữ Hán (tối thiểu ${wt.min_chars} chữ)...`;
+      ta.addEventListener("input", () => {
+        state.v2ExamWrtResponses[wt.item_id] = ta.value;
+      });
+      card.appendChild(ta);
+      container.appendChild(card);
+    });
+  }
+}
+
+async function submitV2Exam() {
+  if (!state.v2ExamPaper) return;
+  stopV2ExamTimer();
+  const reportBox = $("v2-exam-report");
+  try {
+    const res = await apiFetch("/api/v2/exam/submit", {
+      method: "POST",
+      body: JSON.stringify({
+        standard: state.v2ExamPaper.standard,
+        level: state.v2ExamPaper.level,
+        mode: state.v2ExamPaper.mode,
+        objective_answers: state.v2ExamObjAnswers,
+        writing_responses: state.v2ExamWrtResponses,
+      }),
+    });
+    if (reportBox) {
+      v2ClearNode(reportBox);
+      reportBox.hidden = false;
+      reportBox.appendChild(v2Node("h4", "", res.verdict_vi));
+      const breakdown = v2Node("div", "v2-pillar-grid");
+      breakdown.appendChild(v2Node("div", "v2-pillar-item", `Nghe (Listening): ${res.listening.score_100}/100 (${res.listening.correct}/${res.listening.total})`));
+      breakdown.appendChild(v2Node("div", "v2-pillar-item", `Đọc (Reading): ${res.reading.score_100}/100 (${res.reading.correct}/${res.reading.total})`));
+      if (res.writing) {
+        breakdown.appendChild(v2Node("div", "v2-pillar-item", `Viết (Writing Tier-1): ${res.writing.score_100}/100`));
+      }
+      breakdown.appendChild(v2Node("div", "v2-pillar-item", `Tổng điểm CTI: ${res.total_score}/${res.max_score} (Ngưỡng đỗ: ${res.pass_score})`));
+      reportBox.appendChild(breakdown);
+    }
+    showToast("Đã chấm xong đề thi chuẩn CTI!", "success");
+    loadV2ExamHistory();
+  } catch (err) {
+    showToast(err.message || "Lỗi nộp bài thi.", "error");
+  }
+}
+
+async function loadV2ExamHistory() {
+  const list = $("v2-exam-history-list");
+  if (!list || !state.token) return;
+  try {
+    const res = await apiFetch("/api/v2/exam/history?limit=10");
+    v2ClearNode(list);
+    if (!res.items || !res.items.length) {
+      list.appendChild(v2Node("p", "muted-text", "Chưa có lượt thi thử CTI nào. Hãy phát đề và thử sức ngay!"));
+      return;
+    }
+    res.items.forEach((it) => {
+      const row = v2Node("div", "v2-history-row");
+      row.appendChild(
+        v2Node(
+          "span",
+          "",
+          `${String(it.standard).toUpperCase()} HSK ${it.level} (${it.mode}) — Nghe ${it.listening_score} · Đọc ${it.reading_score}${it.writing_score !== null ? " · Viết " + it.writing_score : ""}`
+        )
+      );
+      row.appendChild(
+        v2Node("strong", "", `${it.total_score}/${it.max_score}đ (${it.passed ? "ĐẠT" : "CHƯA ĐẠT"})`)
+      );
+      list.appendChild(row);
+    });
+  } catch (_err) {
+    // non-fatal
+  }
+}
+
+/* --- V2 Tab D: AI Writing Rubric Grader & HSK Speaking 3-6 Studio --- */
+
+async function gradeV2Writing() {
+  if (!state.token) {
+    await loginDemoAccount();
+  }
+  const level = Number($("v2-wrt-level")?.value || 4);
+  const minMap = { 2: 1, 3: 8, 4: 80, 5: 100, 6: 150 };
+  const keywords = ($("v2-wrt-keywords")?.value || "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const promptZh = $("v2-wrt-prompt")?.value || "";
+  const candidateText = $("v2-wrt-text")?.value || "";
+  const resBox = $("v2-writing-result");
+
+  try {
+    const res = await apiFetch("/api/v2/writing/grade", {
+      method: "POST",
+      body: JSON.stringify({
+        standard: state.v2Standard,
+        level,
+        prompt_zh: promptZh,
+        candidate_text: candidateText,
+        target_keywords: keywords,
+        min_chars: minMap[level] || 20,
+        use_live_ai: true,
+      }),
+    });
+    if (resBox) {
+      v2ClearNode(resBox);
+      resBox.hidden = false;
+      resBox.appendChild(
+        v2Node("h4", "", `Điểm Rubric CTI: ${res.total_score_100}/100 · Chế độ: ${res.mode} (${res.hanzi_count} chữ Hán)`)
+      );
+      const grid = v2Node("div", "v2-pillar-grid");
+      const p = res.pillars || {};
+      grid.appendChild(v2Node("div", "v2-pillar-item", `Hoàn thành đề: ${p.task_completion}/25`));
+      grid.appendChild(v2Node("div", "v2-pillar-item", `Ngữ pháp: ${p.grammar_accuracy}/25`));
+      grid.appendChild(v2Node("div", "v2-pillar-item", `Từ vựng & Chữ Hán: ${p.vocab_hanzi_range}/25`));
+      grid.appendChild(v2Node("div", "v2-pillar-item", `Mạch lạc: ${p.coherence_expression}/25`));
+      resBox.appendChild(grid);
+
+      if (res.han_viet_tip) resBox.appendChild(v2Node("p", "", `Mẹo Hán-Việt: ${res.han_viet_tip}`));
+      if ((res.errors || []).length) {
+        res.errors.forEach((e) => {
+          resBox.appendChild(v2Node("div", "v2-milestone-item", `Lỗi: ${e.original} → ${e.correction} (${e.explanation_vi})`));
+        });
+      }
+      if (res.band_up_rewrite) {
+        resBox.appendChild(v2Node("div", "v2-info-banner", `Bản viết mẫu nâng band: ${res.band_up_rewrite}`));
+      }
+    }
+    showToast("Đã chấm bài viết theo 4 trụ cột CTI!", "success");
+    loadV2EvaluationHistory();
+  } catch (err) {
+    showToast(err.message || "Lỗi chấm tự luận viết.", "error");
+  }
+}
+
+async function loadV2SpeakingTasks() {
+  const level = Number($("v2-spk-level")?.value || 3);
+  const box = $("v2-spk-task-box");
+  if (!box) return;
+  try {
+    const res = await apiFetch(`/api/v2/speaking/tasks?level=${level}`);
+    state.v2SpeakingTasks = res.tasks || [];
+    state.v2ActiveSpeakingTask = state.v2SpeakingTasks[0] || null;
+    v2ClearNode(box);
+    if (state.v2ActiveSpeakingTask) {
+      const t = state.v2ActiveSpeakingTask;
+      box.appendChild(v2Node("strong", "", `${res.blueprint.title} · ${t.label}`));
+      box.appendChild(v2Node("div", "v2-hanzi-lg", t.target_zh));
+      box.appendChild(v2Node("div", "muted-text", `${t.target_pinyin} — ${t.sandhi_notes_vi}`));
+      box.appendChild(v2Node("div", "", t.prompt_vi));
+    }
+  } catch (err) {
+    box.textContent = err.message || "Không tải được đề HSK Speaking.";
+  }
+}
+
+function startV2SpeakingMic() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) {
+    showToast("Trình duyệt không hỗ trợ Web Speech Recognition; bạn hãy nhập câu trả lời chữ Hán để chấm thử.", "info");
+    return;
+  }
+  const rec = new SR();
+  rec.lang = "zh-CN";
+  rec.interimResults = false;
+  rec.maxAlternatives = 1;
+  rec.onresult = (ev) => {
+    const spoken = ev.results?.[0]?.[0]?.transcript || "";
+    if ($("v2-spk-transcript")) $("v2-spk-transcript").value = spoken;
+    showToast(`Đã nhận diện: ${spoken}`, "success");
+  };
+  rec.onerror = () => {
+    showToast("Không nhận được tín hiệu micro — bạn có thể gõ thử câu trả lời chữ Hán.", "info");
+  };
+  rec.start();
+  showToast("Đang lắng nghe tiếng Trung (zh-CN)...", "info");
+}
+
+async function evaluateV2Speaking() {
+  if (!state.token) {
+    await loginDemoAccount();
+  }
+  const task = state.v2ActiveSpeakingTask || { task_id: "SPK3-1", part_type: "listen_repeat", target_zh: "你好，请问去火车站怎么走？" };
+  const level = Number($("v2-spk-level")?.value || 3);
+  const consentAccepted = Boolean($("v2-spk-consent")?.checked);
+  const transcriptZh = $("v2-spk-transcript")?.value || "";
+  const resBox = $("v2-speaking-result");
+
+  try {
+    const res = await apiFetch("/api/v2/speaking/evaluate", {
+      method: "POST",
+      body: JSON.stringify({
+        level,
+        task_id: task.task_id,
+        part_type: task.part_type,
+        target_zh: task.target_zh,
+        transcript_zh: transcriptZh,
+        consent_accepted: consentAccepted,
+        use_live_ai: true,
+      }),
+    });
+    if (resBox) {
+      v2ClearNode(resBox);
+      resBox.hidden = false;
+      resBox.appendChild(
+        v2Node(
+          "h4",
+          "",
+          `Điểm HSK Speaking ${res.level}: ${res.total_score_100}/100 (${res.passed ? "ĐẠT ≥ 60" : "CẦN LUYỆN THÊM"}) · Thanh điệu: ${res.tone_accuracy_pct}%`
+        )
+      );
+      const p = res.pillars || {};
+      const grid = v2Node("div", "v2-pillar-grid");
+      grid.appendChild(v2Node("div", "v2-pillar-item", `Phát âm & Thanh điệu: ${p.pronunciation_tones}/25`));
+      grid.appendChild(v2Node("div", "v2-pillar-item", `Độ trôi chảy: ${p.fluency_pacing}/25`));
+      grid.appendChild(v2Node("div", "v2-pillar-item", `Từ vựng & Ngữ pháp: ${p.grammar_vocab}/25`));
+      grid.appendChild(v2Node("div", "v2-pillar-item", `Đúng trọng tâm đề: ${p.task_relevance}/25`));
+      resBox.appendChild(grid);
+      resBox.appendChild(v2Node("p", "", res.feedback_vi));
+      resBox.appendChild(v2Node("p", "muted-text", `Bảo mật NĐ 13: raw_audio_stored = ${res.raw_audio_stored} · Mode: ${res.mode}`));
+    }
+    showToast("Đã chấm điểm HSK Speaking!", "success");
+    loadV2EvaluationHistory();
+  } catch (err) {
+    showToast(err.message || "Lỗi chấm HSK Speaking.", "error");
+  }
+}
+
+async function loadV2EvaluationHistory() {
+  const list = $("v2-eval-history-list");
+  if (!list || !state.token) return;
+  try {
+    const res = await apiFetch("/api/v2/evaluations/history?limit=12");
+    v2ClearNode(list);
+    if (!res.items || !res.items.length) {
+      list.appendChild(v2Node("p", "muted-text", "Chưa có lượt chấm Viết/Speaking nào."));
+      return;
+    }
+    res.items.forEach((it) => {
+      const row = v2Node("div", "v2-history-row");
+      row.appendChild(v2Node("span", "", `[${String(it.eval_kind).toUpperCase()}] HSK ${it.level} (${it.task_id}) · ${it.mode}`));
+      row.appendChild(v2Node("strong", "", `${it.total_score_100}/100`));
+      list.appendChild(row);
+    });
+  } catch (_err) {
+    // non-fatal
+  }
+}
+
+function wireV2StudioEvents() {
+  document.querySelectorAll(".std-btn").forEach((btn) => {
+    btn.addEventListener("click", () => v2SetStandard(btn.dataset.std));
+  });
+  $("btn-v2-start-placement")?.addEventListener("click", startV2PlacementTest);
+  $("v2-study-plan-form")?.addEventListener("submit", saveV2StudyPlan);
+  $("btn-v2-go-exam")?.addEventListener("click", () => switchTab("cti-exam"));
+
+  document.querySelectorAll("#v2-cat-level-pills .pill-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.v2CatalogLevel = Number(btn.dataset.level || 1);
+      state.v2CatalogPage = 1;
+      document.querySelectorAll("#v2-cat-level-pills .pill-btn").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      loadV2CatalogVocab();
+    });
+  });
+
+  $("btn-v2-cat-search")?.addEventListener("click", () => {
+    state.v2CatalogQuery = $("v2-cat-search")?.value || "";
+    state.v2CatalogPage = 1;
+    loadV2CatalogVocab();
+  });
+  $("v2-cat-search")?.addEventListener("keydown", (ev) => {
+    if (ev.key === "Enter") {
+      ev.preventDefault();
+      state.v2CatalogQuery = $("v2-cat-search")?.value || "";
+      state.v2CatalogPage = 1;
+      loadV2CatalogVocab();
+    }
+  });
+  $("btn-v2-cat-prev")?.addEventListener("click", () => {
+    state.v2CatalogPage = Math.max(1, state.v2CatalogPage - 1);
+    loadV2CatalogVocab();
+  });
+  $("btn-v2-cat-next")?.addEventListener("click", () => {
+    state.v2CatalogPage += 1;
+    loadV2CatalogVocab();
+  });
+
+  $("btn-v2-load-stroke")?.addEventListener("click", () => {
+    loadV2HanziStroke($("v2-stroke-char-input")?.value || "汉");
+  });
+  $("btn-v2-animate-stroke")?.addEventListener("click", animateV2Strokes);
+  $("btn-v2-step-stroke")?.addEventListener("click", () => {
+    const data = state.v2StrokeData;
+    if (!data || !data.strokes || !data.strokes.length) return;
+    state.v2StrokeStep = (state.v2StrokeStep % data.strokes.length) + 1;
+    renderV2StrokeSvg(state.v2StrokeStep);
+    if ($("v2-stroke-status")) $("v2-stroke-status").textContent = `Đang xem nét ${state.v2StrokeStep}/${data.strokes.length}`;
+  });
+  $("btn-v2-toggle-draw")?.addEventListener("click", () => {
+    state.v2DrawMode = !state.v2DrawMode;
+    const canvas = $("v2-draw-canvas");
+    if (canvas) canvas.hidden = !state.v2DrawMode;
+    if ($("btn-v2-toggle-draw")) {
+      $("btn-v2-toggle-draw").textContent = state.v2DrawMode ? "✓ Đang tự viết" : "✍ Tự viết thử";
+    }
+  });
+  initV2DrawCanvas();
+
+  $("btn-v2-start-exam")?.addEventListener("click", startV2Exam);
+  $("btn-v2-submit-exam")?.addEventListener("click", submitV2Exam);
+
+  $("v2-wrt-text")?.addEventListener("input", () => {
+    const txt = $("v2-wrt-text")?.value || "";
+    const count = Array.from(txt).filter((c) => c >= "\u4e00" && c <= "\u9fff").length;
+    if ($("v2-wrt-char-count")) $("v2-wrt-char-count").textContent = String(count);
+  });
+  $("btn-v2-fill-sample-writing")?.addEventListener("click", () => {
+    const sample =
+      "我学习汉语已经一年多了，今年计划参加HSK四级考试。为了提高听力和阅读水平，我每天早上坚持背二十个新词并复习生词，晚上听一段中文新闻，周末练习写短文。我相信只要每天坚持学习，我的汉语水平一定会越来越高。";
+    if ($("v2-wrt-text")) {
+      $("v2-wrt-text").value = sample;
+      $("v2-wrt-text").dispatchEvent(new Event("input"));
+    }
+  });
+  $("btn-v2-grade-writing")?.addEventListener("click", gradeV2Writing);
+
+  $("btn-v2-load-speaking")?.addEventListener("click", loadV2SpeakingTasks);
+  $("v2-spk-level")?.addEventListener("change", loadV2SpeakingTasks);
+  $("btn-v2-spk-listen")?.addEventListener("click", () => {
+    const target = state.v2ActiveSpeakingTask ? state.v2ActiveSpeakingTask.target_zh : "你好，请问去火车站怎么走？";
+    v2SpeakText(target, 1.0);
+  });
+  $("btn-v2-spk-mic")?.addEventListener("click", startV2SpeakingMic);
+  $("btn-v2-eval-speaking")?.addEventListener("click", evaluateV2Speaking);
+}
+
+/* ==========================================================================
    Bootstrap
    ========================================================================== */
 
@@ -2687,8 +3636,10 @@ async function bootstrap() {
   initSpeechRate();
   initSpeechVoices();
   wireEvents();
+  wireV2StudioEvents();
   renderDrillQuestion();
   await restoreSession();
+  await loadV2StudioTab();
   await loadOverviewData();
   await loadOverviewProfile();
 }

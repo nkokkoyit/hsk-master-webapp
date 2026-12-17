@@ -661,3 +661,52 @@ Given current `(repetitions, interval_days, ease_factor)` (defaults for newly en
   2. **Option B (Rejected) — Synchronous Cloud TTS API per Tap**:
      - High marginal API cost per review tap, 400–1200ms network latency, API key management risk, and external network dependency that degrades SRS review flow.
 - **Layer A Decision Control Plane**: Logged under `run_id="hsk-swarm-prod-01"` via `POST /decision/evaluate`.
+
+---
+
+## 9. HSK Master v2.0 Exam Studio Endpoints (Dual-Standard HSK 3.0 & 2.0, Levels 1–6)
+
+### `GET /api/v2/catalog/stats`
+Returns real dataset metrics (`7,419` HSK 3.0+2.0 words, `100%` Unihan Hán-Việt coverage, `2,639` MakeMeAHanzi SVG stroke characters, Vietnamese enrichment counts, and `THIRD_PARTY_LICENSES.md` notice).
+
+### `GET /api/v2/catalog/vocab`
+Paginated Dual-Standard vocabulary search (`?standard=hsk30|hsk20&level=1..6&q=...&page=1&page_size=24`).
+
+### `GET /api/v2/strokes/{char}`
+Returns MakeMeAHanzi SVG `strokes`, `medians`, `radical`, `decomposition`, `pinyin`, and `han_viet` for any HSK 1–6 character.
+
+### `GET /api/v2/blueprints`
+Returns official CTI exam blueprints (`?standard=hsk30|hsk20`) for HSK Levels 1–6 and HSK Speaking Levels 3–6.
+
+### `GET /api/v2/placement/test`
+Returns the 12-item calibrated HSK 1–6 adaptive placement diagnostic.
+
+### `POST /api/v2/placement/submit`
+Requires Bearer auth. Evaluates placement answers (`{ "answers": { "PL-1A": 0, ... } }`), estimates current level & weakest skill, and persists summary in `placement_results_v2`.
+
+### `GET /api/v2/study-plan`
+Requires Bearer auth. Returns persisted personalized exam study plan (or generates a default plan from latest placement).
+
+### `POST /api/v2/study-plan`
+Requires Bearer auth. Generates and persists a personalized HSK study plan to target `exam_date`, `standard`, `target_level`, `daily_minutes`, and `weak_skill`.
+
+### `POST /api/v2/exam/generate`
+Requires Bearer auth. Generates a Dual-Standard CTI timed exam paper (`standard`, `level`, `mode: sprint|full`) with Listening audio scripts & replay lock (`2` plays L1–3, `1` play L4–6), Reading parts, and Writing prompts.
+
+### `POST /api/v2/exam/submit`
+Requires Bearer auth. Grades objective Listening/Reading & Tier-1 Writing on official CTI 200/300 scale and persists summary in `exam_v2_sessions`.
+
+### `GET /api/v2/exam/history`
+Requires Bearer auth. Lists recent Dual-Standard v2.0 exam sessions.
+
+### `POST /api/v2/writing/grade`
+Requires Bearer auth. Grades HSK 2–6 Writing on CTI 4-pillar rubric (0–25 × 4 = 100) with prompt-injection delimiter defense, 0-token Tier-1 checks, CLIProxyAPI AI rubric feedback, and deterministic fallback.
+
+### `GET /api/v2/speaking/tasks`
+Returns official HSK Speaking 3–6 tasks (`?level=3..6`) and NĐ 13/2023/NĐ-CP zero-raw-audio privacy notice.
+
+### `POST /api/v2/speaking/evaluate`
+Requires Bearer auth and `consent_accepted: true` (NĐ 13/2023/NĐ-CP). Evaluates HSK Speaking 3–6 attempt from ephemeral transcript/metadata ONLY (zero raw audio stored on server).
+
+### `GET /api/v2/evaluations/history`
+Requires Bearer auth. Lists recent Writing and Speaking rubric evaluations (`?kind=writing|speaking`).
