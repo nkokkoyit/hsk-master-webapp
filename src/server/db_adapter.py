@@ -28,7 +28,7 @@ except ImportError:  # pragma: no cover - optional only when psycopg2 not instal
 
 logger = logging.getLogger("hsk_master.db_adapter")
 
-DEFAULT_DB_PATH = Path("/home/antigravity/hsk-master-webapp/data/hsk_master.db")
+DEFAULT_DB_PATH = Path(__file__).resolve().parents[2] / "data" / "hsk_master.db"
 
 
 class DBIntegrityError(Exception):
