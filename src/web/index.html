@@ -16,24 +16,52 @@
       <div class="brand">
         <div class="brand-seal" aria-hidden="true">汉</div>
         <div class="brand-text">
-          <span class="brand-title">HSK Master</span>
-          <span class="brand-subtitle">Học viện Tiếng Trung 1–6</span>
+          <span class="brand-title">HSK Master 2.0</span>
+          <span class="brand-subtitle">Exam Studio · HSK 3.0 &amp; 2.0</span>
         </div>
       </div>
 
       <nav class="nav-list" role="tablist" aria-label="Các phân hệ học tập">
-        <button type="button" class="nav-item active" role="tab" id="tab-overview" aria-selected="true" aria-controls="panel-overview" data-tab="overview">
+        <button type="button" class="nav-item active" role="tab" id="tab-studio" aria-selected="true" aria-controls="panel-studio" data-tab="studio">
+          <span class="nav-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          </span>
+          <span class="nav-label">Định vị &amp; Lộ trình Thi</span>
+        </button>
+
+        <button type="button" class="nav-item" role="tab" id="tab-catalog" aria-selected="false" aria-controls="panel-catalog" data-tab="catalog">
+          <span class="nav-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M9 7h6"/><path d="M9 11h6"/><path d="M9 15h4"/></svg>
+          </span>
+          <span class="nav-label">Từ điển 7.419+ &amp; Nét SVG</span>
+        </button>
+
+        <button type="button" class="nav-item" role="tab" id="tab-cti-exam" aria-selected="false" aria-controls="panel-cti-exam" data-tab="cti-exam">
+          <span class="nav-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>
+          </span>
+          <span class="nav-label">Phòng Thi Chuẩn CTI</span>
+        </button>
+
+        <button type="button" class="nav-item" role="tab" id="tab-ai-studio" aria-selected="false" aria-controls="panel-ai-studio" data-tab="ai-studio">
+          <span class="nav-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+          </span>
+          <span class="nav-label">Chấm Viết AI &amp; Speaking</span>
+        </button>
+
+        <button type="button" class="nav-item" role="tab" id="tab-overview" aria-selected="false" aria-controls="panel-overview" data-tab="overview">
           <span class="nav-icon" aria-hidden="true">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
           </span>
-          <span class="nav-label">Tổng quan &amp; Lộ trình</span>
+          <span class="nav-label">Tổng quan Cá nhân</span>
         </button>
 
         <button type="button" class="nav-item" role="tab" id="tab-vocab" aria-selected="false" aria-controls="panel-vocab" data-tab="vocab">
           <span class="nav-icon" aria-hidden="true">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><line x1="8" y1="7" x2="16" y2="7"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
           </span>
-          <span class="nav-label">Từ vựng &amp; Ngữ pháp</span>
+          <span class="nav-label">Ngữ pháp &amp; Ghi chú</span>
         </button>
 
         <button type="button" class="nav-item" role="tab" id="tab-srs" aria-selected="false" aria-controls="panel-srs" data-tab="srs">
@@ -55,28 +83,28 @@
           <span class="nav-icon" aria-hidden="true">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
           </span>
-          <span class="nav-label">Bài Quiz HSK</span>
+          <span class="nav-label">Quiz Nhanh</span>
         </button>
 
         <button type="button" class="nav-item" role="tab" id="tab-exam" aria-selected="false" aria-controls="panel-exam" data-tab="exam">
           <span class="nav-icon" aria-hidden="true">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
           </span>
-          <span class="nav-label">Thi thử HSK 1–6</span>
+          <span class="nav-label">Đề Pilot (Legacy)</span>
         </button>
 
         <button type="button" class="nav-item" role="tab" id="tab-roleplay" aria-selected="false" aria-controls="panel-roleplay" data-tab="roleplay">
           <span class="nav-icon" aria-hidden="true">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
           </span>
-          <span class="nav-label">Luyện Hội thoại AI</span>
+          <span class="nav-label">Hội thoại AI</span>
         </button>
 
         <button type="button" class="nav-item" role="tab" id="tab-progress" aria-selected="false" aria-controls="panel-progress" data-tab="progress">
           <span class="nav-icon" aria-hidden="true">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
           </span>
-          <span class="nav-label">Tiến độ &amp; Quyền riêng tư</span>
+          <span class="nav-label">Tiến độ &amp; NĐ 13</span>
         </button>
       </nav>
 
@@ -103,15 +131,20 @@
       <!-- Top Header / Auth Bar -->
       <header class="topbar">
         <div class="topbar-left">
-          <h1 class="page-heading" id="topbar-title">Tổng quan &amp; Lộ trình HSK 1–6</h1>
-          <span class="page-subtitle" id="topbar-subtitle">Chuẩn giáo trình HSK từ A1 đến C2 · Giọng đọc zh-CN</span>
+          <h1 class="page-heading" id="topbar-title">HSK Master 2.0 — Định vị &amp; Lộ trình Thi Chứng chỉ</h1>
+          <span class="page-subtitle" id="topbar-subtitle">Song chuẩn HSK 3.0 (áp dụng 13/12/2026) &amp; HSK 2.0 · 7.419 từ + Hán-Việt + 2.639 nét SVG</span>
         </div>
 
         <div class="topbar-actions">
+          <div class="std-switcher" role="group" aria-label="Chọn chuẩn thi HSK 3.0 hoặc HSK 2.0">
+            <button type="button" class="std-btn active" id="btn-std-hsk30" data-std="hsk30" aria-pressed="true">HSK 3.0 Mới</button>
+            <button type="button" class="std-btn" id="btn-std-hsk20" data-std="hsk20" aria-pressed="false">HSK 2.0</button>
+          </div>
+
           <div class="speed-control" role="group" aria-label="Tốc độ phát âm tiếng Trung">
             <span class="speed-label">Phát âm:</span>
-            <button type="button" class="speed-btn" id="btn-speed-slow" data-rate="0.75" aria-pressed="false">0.75× Chậm</button>
-            <button type="button" class="speed-btn active" id="btn-speed-normal" data-rate="1.0" aria-pressed="true">1.0× Chuẩn</button>
+            <button type="button" class="speed-btn" id="btn-speed-slow" data-rate="0.75" aria-pressed="false">0.75×</button>
+            <button type="button" class="speed-btn active" id="btn-speed-normal" data-rate="1.0" aria-pressed="true">1.0×</button>
           </div>
 
           <div class="auth-controls" id="auth-controls-guest">
@@ -135,9 +168,9 @@
       <!-- Guest Onboarding Banner -->
       <section class="onboarding-banner" id="onboarding-banner" aria-label="Bắt đầu học nhanh">
         <div class="onboarding-copy">
-          <span class="onboarding-eyebrow">PHÒNG HỌC TIẾNG TRUNG THÔNG MINH</span>
-          <h2>Bắt đầu hành trình chinh phục HSK 1–6 ngay hôm nay</h2>
-          <p>Trải nghiệm ngay bộ flashcard SRS thuật toán SM-2, 60 từ vựng trọng tâm có phát âm chuẩn Bắc Kinh, 12 cấu trúc ngữ pháp cốt lõi và bài kiểm tra tự động ôn lại từ sai.</p>
+          <span class="onboarding-eyebrow">HSK MASTER 2.0 EXAM STUDIO · CHUẨN CTI 3.0 (12/2026) &amp; 2.0</span>
+          <h2>Nền tảng Ôn &amp; Chấm Thi Chứng Chỉ HSK 1–6 Toàn Trình</h2>
+          <p>Kho <strong>7.419 từ vựng thật</strong> kèm <strong>100% Âm Hán-Việt Unihan</strong>, <strong>2.639 chữ Hán luyện viết nét SVG</strong>, bài <strong>Định vị đầu vào 10 phút</strong>, <strong>Phòng thi bấm giờ chuẩn CTI</strong> (Audio Nghe khóa lượt phát) &amp; <strong>AI Chấm Tự Luận Viết + HSK Speaking 3–6</strong>.</p>
         </div>
         <div class="onboarding-actions">
           <button type="button" class="btn btn-primary btn-lg" id="btn-banner-demo">Vào học ngay (Tài khoản Demo)</button>
@@ -148,8 +181,283 @@
       <!-- Main Content Panels -->
       <main id="main-content" class="main-content">
 
+        <!-- V2 TAB A: PLACEMENT, STUDY PLAN & CTI EXAM BLUEPRINTS -->
+        <section class="tab-panel active" id="panel-studio" role="tabpanel" aria-labelledby="tab-studio">
+          <div class="v2-kpi-strip" id="v2-stats-strip" aria-label="Chỉ số kho dữ liệu HSK v2.0">
+            <div class="v2-stat-card"><span class="v2-stat-val" id="v2-stat-words">7.419</span><span class="v2-stat-lbl">Từ vựng HSK 3.0 &amp; 2.0</span></div>
+            <div class="v2-stat-card"><span class="v2-stat-val" id="v2-stat-hv">100%</span><span class="v2-stat-lbl">Âm Hán-Việt Unihan</span></div>
+            <div class="v2-stat-card"><span class="v2-stat-val" id="v2-stat-strokes">2.639</span><span class="v2-stat-lbl">Chữ Hán nét SVG</span></div>
+            <div class="v2-stat-card"><span class="v2-stat-val" id="v2-stat-vi">556+</span><span class="v2-stat-lbl">Nghĩa Việt biên tập AI</span></div>
+          </div>
+
+          <div class="v2-two-col">
+            <!-- Left: Adaptive Placement Test -->
+            <article class="studio-card">
+              <div class="v2-card-head">
+                <div>
+                  <span class="badge badge-jade">Bước 1 · Định vị trình độ</span>
+                  <h3>Bài Test Đầu Vào HSK 1–6 (10 phút)</h3>
+                </div>
+                <button type="button" class="btn btn-primary btn-sm" id="btn-v2-start-placement">Bắt đầu Test Định vị</button>
+              </div>
+              <p class="card-desc">12 câu hỏi chuẩn hóa trải đều từ HSK 1 đến HSK 6 (Nghe/Pinyin, Đọc hiểu, Ngữ pháp &amp; Chữ Hán) để xác định chính xác cấp độ hiện tại và kỹ năng yếu nhất.</p>
+              <div id="v2-placement-area"></div>
+              <div id="v2-placement-result" class="v2-result-box" hidden></div>
+            </article>
+
+            <!-- Right: Personalized Study Plan to Exam Date -->
+            <article class="studio-card">
+              <div class="v2-card-head">
+                <div>
+                  <span class="badge badge-vermilion">Bước 2 · Lộ trình cá nhân hóa</span>
+                  <h3>Kế hoạch Ôn thi theo Ngày thi Mục tiêu</h3>
+                </div>
+              </div>
+              <form id="v2-study-plan-form" class="v2-form-grid">
+                <div class="field-group">
+                  <label class="field-label" for="v2-plan-cur">Trình độ hiện tại</label>
+                  <select id="v2-plan-cur" class="input-control">
+                    <option value="0">HSK 0 (Mới bắt đầu)</option>
+                    <option value="1">HSK 1</option>
+                    <option value="2">HSK 2</option>
+                    <option value="3">HSK 3</option>
+                    <option value="4">HSK 4</option>
+                    <option value="5">HSK 5</option>
+                  </select>
+                </div>
+                <div class="field-group">
+                  <label class="field-label" for="v2-plan-tgt">Mục tiêu chứng chỉ</label>
+                  <select id="v2-plan-tgt" class="input-control">
+                    <option value="1">HSK 1</option>
+                    <option value="2">HSK 2</option>
+                    <option value="3" selected>HSK 3 (+ Speaking 3)</option>
+                    <option value="4">HSK 4 (+ Speaking 4)</option>
+                    <option value="5">HSK 5 (+ Speaking 5)</option>
+                    <option value="6">HSK 6 (+ Speaking 6)</option>
+                  </select>
+                </div>
+                <div class="field-group">
+                  <label class="field-label" for="v2-plan-date">Ngày dự thi mục tiêu</label>
+                  <input type="date" id="v2-plan-date" class="input-control">
+                </div>
+                <div class="field-group">
+                  <label class="field-label" for="v2-plan-mins">Phút học mỗi ngày</label>
+                  <input type="number" id="v2-plan-mins" class="input-control" min="15" max="240" value="45">
+                </div>
+                <div class="field-group">
+                  <label class="field-label" for="v2-plan-weak">Kỹ năng ưu tiên vá</label>
+                  <select id="v2-plan-weak" class="input-control">
+                    <option value="listening">Nghe hiểu (Listening)</option>
+                    <option value="reading">Đọc hiểu (Reading)</option>
+                    <option value="writing">Viết tự luận (Writing)</option>
+                    <option value="speaking">Nói HSK Speaking 3–6</option>
+                  </select>
+                </div>
+                <div class="field-group v2-form-btn-wrap">
+                  <button type="submit" class="btn btn-primary" id="btn-v2-save-plan">Tạo &amp; Lưu Lộ trình</button>
+                </div>
+              </form>
+              <div id="v2-study-plan-output" class="v2-plan-output"></div>
+            </article>
+          </div>
+
+          <!-- Official CTI Blueprints Matrix (HSK 3.0 & 2.0 Levels 1-6) -->
+          <article class="studio-card" style="margin-top: 1.25rem;">
+            <div class="v2-card-head">
+              <div>
+                <span class="badge badge-ink" id="v2-bp-std-badge">Chuẩn CTI HSK 3.0 (áp dụng 13/12/2026)</span>
+                <h3>Cấu trúc Đề thi &amp; Quy chuẩn Chấm điểm CTI Bậc 1–6</h3>
+              </div>
+              <button type="button" class="btn btn-outline btn-sm" id="btn-v2-go-exam">Vào Phòng Thi Thử ngay →</button>
+            </div>
+            <div class="v2-blueprint-grid" id="v2-blueprint-grid"></div>
+          </article>
+        </section>
+
+        <!-- V2 TAB B: 7,419+ DUAL-STANDARD DICTIONARY & INTERACTIVE HANZI STROKE STUDIO -->
+        <section class="tab-panel" id="panel-catalog" role="tabpanel" aria-labelledby="tab-catalog" hidden>
+          <div class="v2-catalog-layout">
+            <!-- Left: Searchable 7,419-word HSK 3.0/2.0 Dictionary -->
+            <article class="studio-card">
+              <div class="v2-card-head">
+                <div>
+                  <span class="badge badge-jade" id="v2-cat-badge">Kho từ chuẩn HSK 3.0 · 5.363 từ</span>
+                  <h3>Từ điển HSK 1–6 kèm Âm Hán-Việt &amp; Phát âm</h3>
+                </div>
+              </div>
+
+              <div class="v2-filter-bar">
+                <div class="v2-level-pills" id="v2-cat-level-pills" role="group" aria-label="Lọc cấp độ HSK">
+                  <button type="button" class="pill-btn active" data-level="1">HSK 1</button>
+                  <button type="button" class="pill-btn" data-level="2">HSK 2</button>
+                  <button type="button" class="pill-btn" data-level="3">HSK 3</button>
+                  <button type="button" class="pill-btn" data-level="4">HSK 4</button>
+                  <button type="button" class="pill-btn" data-level="5">HSK 5</button>
+                  <button type="button" class="pill-btn" data-level="6">HSK 6</button>
+                </div>
+                <div class="v2-search-row">
+                  <input type="search" id="v2-cat-search" class="input-control" placeholder="Tìm chữ Hán, Pinyin, Hán-Việt hoặc nghĩa (vd: 准备, học, kinh nghiệm)...">
+                  <button type="button" class="btn btn-primary btn-sm" id="btn-v2-cat-search">Tìm</button>
+                </div>
+              </div>
+
+              <div class="v2-cat-meta" id="v2-cat-meta">Đang tải từ điển...</div>
+              <div class="v2-vocab-grid" id="v2-vocab-grid"></div>
+              <div class="v2-pagination" id="v2-cat-pagination">
+                <button type="button" class="btn btn-outline btn-sm" id="btn-v2-cat-prev">← Trang trước</button>
+                <span id="v2-cat-page-info">Trang 1 / 1</span>
+                <button type="button" class="btn btn-outline btn-sm" id="btn-v2-cat-next">Trang sau →</button>
+              </div>
+            </article>
+
+            <!-- Right: Interactive MakeMeAHanzi SVG Stroke Order Studio -->
+            <article class="studio-card v2-stroke-panel">
+              <span class="badge badge-vermilion">MakeMeAHanzi · 2.639 chữ HSK</span>
+              <h3>Luyện Viết Nét Chữ Hán (田字格)</h3>
+              <div class="v2-stroke-input-row">
+                <input type="text" id="v2-stroke-char-input" class="input-control" maxlength="2" value="汉" placeholder="Nhập 1 chữ Hán">
+                <button type="button" class="btn btn-primary btn-sm" id="btn-v2-load-stroke">Tải nét</button>
+              </div>
+              <div class="v2-stroke-meta" id="v2-stroke-meta"></div>
+              <div class="v2-tian-grid-wrap" id="v2-stroke-stage">
+                <svg id="v2-stroke-svg" class="v2-stroke-svg" viewBox="0 0 1024 1024" aria-label="Bảng nét chữ Hán"></svg>
+                <canvas id="v2-draw-canvas" class="v2-draw-canvas" width="320" height="320" hidden></canvas>
+              </div>
+              <div class="v2-stroke-actions">
+                <button type="button" class="btn btn-primary btn-sm" id="btn-v2-animate-stroke">▶ Xem hoạt ảnh nét</button>
+                <button type="button" class="btn btn-outline btn-sm" id="btn-v2-step-stroke">→ Từng nét</button>
+                <button type="button" class="btn btn-outline btn-sm" id="btn-v2-toggle-draw">✍ Tự viết thử</button>
+                <button type="button" class="btn btn-ghost btn-sm" id="btn-v2-clear-draw">Xóa nét vẽ</button>
+              </div>
+              <p class="muted-text" id="v2-stroke-status">Chọn bất kỳ chữ Hán nào bên từ điển hoặc gõ trực tiếp để xem thứ tự nét chuẩn.</p>
+            </article>
+          </div>
+        </section>
+
+        <!-- V2 TAB C: DUAL-STANDARD CTI TIMED EXAM STUDIO (HSK 1-6) -->
+        <section class="tab-panel" id="panel-cti-exam" role="tabpanel" aria-labelledby="tab-cti-exam" hidden>
+          <article class="studio-card">
+            <div class="v2-card-head">
+              <div>
+                <span class="badge badge-vermilion">Phòng Thi Máy Tính Chuẩn CTI (iBT)</span>
+                <h3>Thi Thử Bấm Giờ HSK 1–6 (Nghe · Đọc · Viết)</h3>
+              </div>
+              <div class="v2-exam-timer-pill" id="v2-exam-timer" hidden>⏱ 00:00</div>
+            </div>
+
+            <div class="v2-exam-controls">
+              <label class="field-label" for="v2-exam-level">Cấp độ thi:</label>
+              <select id="v2-exam-level" class="input-control" style="max-width: 190px;">
+                <option value="1">HSK 1 (200đ · 2 lượt nghe)</option>
+                <option value="2">HSK 2 (300đ · Có Viết ở 3.0)</option>
+                <option value="3" selected>HSK 3 (300đ · Bỏ Pinyin)</option>
+                <option value="4">HSK 4 (300đ · Khóa 1 lượt nghe)</option>
+                <option value="5">HSK 5 (300đ · Luận 100–200 chữ)</option>
+                <option value="6">HSK 6 (300đ · 病句 &amp; Nghị luận)</option>
+              </select>
+              <select id="v2-exam-mode" class="input-control" style="max-width: 210px;">
+                <option value="sprint" selected>Đề Sprint (Thi nhanh 10–30p)</option>
+                <option value="full">Đề Chuẩn Full (Bấm giờ đầy đủ)</option>
+              </select>
+              <button type="button" class="btn btn-primary" id="btn-v2-start-exam">Phát đề &amp; Bắt đầu bấm giờ</button>
+            </div>
+
+            <div id="v2-exam-blueprint-banner" class="v2-info-banner" hidden></div>
+            <div id="v2-exam-paper" class="v2-exam-paper"></div>
+            <div id="v2-exam-submit-bar" class="v2-submit-bar" hidden>
+              <button type="button" class="btn btn-primary btn-lg" id="btn-v2-submit-exam">Nộp bài &amp; Chấm điểm CTI</button>
+            </div>
+            <div id="v2-exam-report" class="v2-result-box" hidden></div>
+          </article>
+
+          <article class="studio-card" style="margin-top: 1.25rem;">
+            <h3>Lịch sử Phòng thi Chuẩn CTI</h3>
+            <div id="v2-exam-history-list" class="v2-history-list"></div>
+          </article>
+        </section>
+
+        <!-- V2 TAB D: AI WRITING RUBRIC GRADER (HSK 2-6) & HSK SPEAKING 3-6 STUDIO -->
+        <section class="tab-panel" id="panel-ai-studio" role="tabpanel" aria-labelledby="tab-ai-studio" hidden>
+          <div class="v2-two-col">
+            <!-- Left: AI Writing Rubric Grader (HSK 2-6) -->
+            <article class="studio-card">
+              <span class="badge badge-jade">Chấm 4 Trụ Cột CTI · CLIProxyAI + Chống Injection</span>
+              <h3>Phòng Chấm Tự Luận Viết HSK 2–6</h3>
+              <div class="v2-form-grid">
+                <div class="field-group">
+                  <label class="field-label" for="v2-wrt-level">Cấp độ viết</label>
+                  <select id="v2-wrt-level" class="input-control">
+                    <option value="2">HSK 2 (Viết chữ từ Pinyin)</option>
+                    <option value="3">HSK 3 (Đặt câu với từ khóa)</option>
+                    <option value="4" selected>HSK 4 (Đoạn văn ≥ 80 chữ)</option>
+                    <option value="5">HSK 5 (Đoạn văn ≥ 100 chữ)</option>
+                    <option value="6">HSK 6 (Nghị luận ≥ 150 chữ)</option>
+                  </select>
+                </div>
+                <div class="field-group">
+                  <label class="field-label" for="v2-wrt-keywords">Từ khóa bắt buộc (cách bằng dấu phẩy)</label>
+                  <input type="text" id="v2-wrt-keywords" class="input-control" value="坚持,提高" placeholder="vd: 坚持,提高">
+                </div>
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="v2-wrt-prompt">Đề bài HSK</label>
+                <input type="text" id="v2-wrt-prompt" class="input-control" value="请以《我的汉语学习计划》为题，写一篇不少于80字的短文（包含：坚持、提高）。">
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="v2-wrt-text">Bài viết chữ Hán của bạn (<span id="v2-wrt-char-count">0</span> chữ Hán)</label>
+                <textarea id="v2-wrt-text" class="input-control v2-hanzi-textarea" rows="6" placeholder="Nhập bài viết tiếng Trung của bạn tại đây..."></textarea>
+              </div>
+              <div class="v2-inline-actions">
+                <button type="button" class="btn btn-primary" id="btn-v2-grade-writing">Chấm điểm Rubric CTI (AI)</button>
+                <button type="button" class="btn btn-outline btn-sm" id="btn-v2-fill-sample-writing">Nạp bài mẫu thử nghiệm</button>
+              </div>
+              <div id="v2-writing-result" class="v2-result-box" hidden></div>
+            </article>
+
+            <!-- Right: HSK Speaking 3-6 Studio (NĐ 13 Zero Raw Audio) -->
+            <article class="studio-card">
+              <span class="badge badge-vermilion">Bắt buộc với HSK 3–6 · Không lưu Raw Audio (NĐ 13)</span>
+              <h3>Phòng Luyện Nói HSK Speaking 3–6 (HSKK)</h3>
+              <div class="v2-inline-actions" style="margin-bottom: 0.75rem;">
+                <label class="field-label" for="v2-spk-level" style="margin:0;">Bậc Speaking:</label>
+                <select id="v2-spk-level" class="input-control" style="max-width: 210px;">
+                  <option value="3" selected>HSK Speaking 3 (Sơ cấp)</option>
+                  <option value="4">HSK Speaking 4 (Trung cấp)</option>
+                  <option value="5">HSK Speaking 5 (Cao cấp 5)</option>
+                  <option value="6">HSK Speaking 6 (Cao cấp 6)</option>
+                </select>
+                <button type="button" class="btn btn-outline btn-sm" id="btn-v2-load-speaking">Tải đề Speaking</button>
+              </div>
+
+              <div id="v2-spk-task-box" class="v2-info-banner"></div>
+
+              <label class="v2-consent-box">
+                <input type="checkbox" id="v2-spk-consent" checked>
+                <span>Tôi đồng ý xử lý giọng nói tức thời trên trình duyệt theo <strong>NĐ 13/2023/NĐ-CP</strong> (hệ thống <strong>không lưu tệp âm thanh gốc</strong> lên máy chủ).</span>
+              </label>
+
+              <div class="v2-inline-actions" style="margin: 0.75rem 0;">
+                <button type="button" class="btn btn-outline" id="btn-v2-spk-listen">🔊 Nghe đề mẫu (zh-CN)</button>
+                <button type="button" class="btn btn-primary" id="btn-v2-spk-mic">🎙 Bật Micro nhận diện zh-CN</button>
+              </div>
+
+              <div class="field-group">
+                <label class="field-label" for="v2-spk-transcript">Nội dung nói đã nhận diện (có thể chỉnh/gõ thử khi không có micro)</label>
+                <textarea id="v2-spk-transcript" class="input-control v2-hanzi-textarea" rows="4" placeholder="Bấm Micro để nói tiếng Trung hoặc nhập câu trả lời chữ Hán để chấm thanh điệu &amp; rubric..."></textarea>
+              </div>
+              <button type="button" class="btn btn-primary" id="btn-v2-eval-speaking">Chấm điểm HSK Speaking (4 trụ cột)</button>
+              <div id="v2-speaking-result" class="v2-result-box" hidden></div>
+            </article>
+          </div>
+
+          <article class="studio-card" style="margin-top: 1.25rem;">
+            <h3>Lịch sử Chấm Tự Luận Viết &amp; HSK Speaking</h3>
+            <div id="v2-eval-history-list" class="v2-history-list"></div>
+          </article>
+        </section>
+
         <!-- TAB 1: OVERVIEW & ROADMAP -->
-        <section class="tab-panel active" id="panel-overview" role="tabpanel" aria-labelledby="tab-overview">
+        <section class="tab-panel" id="panel-overview" role="tabpanel" aria-labelledby="tab-overview" hidden>
           <div class="kpi-grid" id="overview-kpis" aria-label="Chỉ số học tập tổng quan">
             <article class="kpi-card">
               <span class="kpi-label">Từ vựng đã thuộc</span>

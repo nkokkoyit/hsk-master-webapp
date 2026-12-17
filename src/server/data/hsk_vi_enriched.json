@@ -1,0 +1,1670 @@
+{
+  "的": {
+    "meaning_vi": "của, trợ từ kết cấu"
+  },
+  "了": {
+    "meaning_vi": "rồi, trợ từ động thái"
+  },
+  "我": {
+    "meaning_vi": "tôi, tao, ta"
+  },
+  "是": {
+    "meaning_vi": "là, đúng"
+  },
+  "你": {
+    "meaning_vi": "bạn, cậu, mày"
+  },
+  "在": {
+    "meaning_vi": "ở, tại, đang"
+  },
+  "不": {
+    "meaning_vi": "không, chẳng"
+  },
+  "有": {
+    "meaning_vi": "có"
+  },
+  "他": {
+    "meaning_vi": "anh ấy, cậu ấy"
+  },
+  "这": {
+    "meaning_vi": "này, đây"
+  },
+  "个": {
+    "meaning_vi": "cái, chiếc, người"
+  },
+  "人": {
+    "meaning_vi": "người"
+  },
+  "和": {
+    "meaning_vi": "và, với, hòa"
+  },
+  "我们": {
+    "meaning_vi": "chúng tôi, chúng ta"
+  },
+  "好": {
+    "meaning_vi": "tốt, đẹp, hay"
+  },
+  "一": {
+    "meaning_vi": "một"
+  },
+  "会": {
+    "meaning_vi": "biết, có thể, hội"
+  },
+  "都": {
+    "meaning_vi": "đều, toàn bộ"
+  },
+  "上": {
+    "meaning_vi": "lên, trên"
+  },
+  "来": {
+    "meaning_vi": "đến, tới"
+  },
+  "很": {
+    "meaning_vi": "rất"
+  },
+  "去": {
+    "meaning_vi": "đi"
+  },
+  "她": {
+    "meaning_vi": "cô ấy, bà ấy"
+  },
+  "想": {
+    "meaning_vi": "muốn, nhớ, nghĩ"
+  },
+  "能": {
+    "meaning_vi": "có thể"
+  },
+  "那": {
+    "meaning_vi": "kia, đó"
+  },
+  "看": {
+    "meaning_vi": "xem, nhìn, đọc"
+  },
+  "做": {
+    "meaning_vi": "làm, cấu tạo"
+  },
+  "什么": {
+    "meaning_vi": "gì, cái gì"
+  },
+  "点": {
+    "meaning_vi": "điểm, giờ, chút"
+  },
+  "没": {
+    "meaning_vi": "chưa, không có"
+  },
+  "大": {
+    "meaning_vi": "lớn, to"
+  },
+  "下": {
+    "meaning_vi": "dưới, xuống"
+  },
+  "里": {
+    "meaning_vi": "trong, bên trong"
+  },
+  "现在": {
+    "meaning_vi": "bây giờ, hiện tại"
+  },
+  "年": {
+    "meaning_vi": "năm"
+  },
+  "多": {
+    "meaning_vi": "nhiều, hơn"
+  },
+  "吗": {
+    "meaning_vi": "hả, không, chứ"
+  },
+  "太": {
+    "meaning_vi": "quá, lắm"
+  },
+  "呢": {
+    "meaning_vi": "nhỉ, nhé, đang"
+  },
+  "小": {
+    "meaning_vi": "nhỏ, bé"
+  },
+  "时候": {
+    "meaning_vi": "lúc, thời gian"
+  },
+  "工作": {
+    "meaning_vi": "làm việc, công việc"
+  },
+  "家": {
+    "meaning_vi": "nhà, gia đình"
+  },
+  "怎么": {
+    "meaning_vi": "thế nào, sao"
+  },
+  "爱": {
+    "meaning_vi": "yêu, thích"
+  },
+  "喜欢": {
+    "meaning_vi": "thích, ưa thích"
+  },
+  "吃": {
+    "meaning_vi": "ăn"
+  },
+  "谁": {
+    "meaning_vi": "ai"
+  },
+  "今天": {
+    "meaning_vi": "hôm nay"
+  },
+  "月": {
+    "meaning_vi": "mặt trăng, tháng"
+  },
+  "几": {
+    "meaning_vi": "cái bàn nhỏ"
+  },
+  "听": {
+    "meaning_vi": "cười mỉm"
+  },
+  "开": {
+    "meaning_vi": "mở, bắt đầu"
+  },
+  "叫": {
+    "meaning_vi": "kêu, gọi, tên là"
+  },
+  "请": {
+    "meaning_vi": "mời, xin vui lòng"
+  },
+  "钱": {
+    "meaning_vi": "tiền"
+  },
+  "本": {
+    "meaning_vi": "gốc, quyển (sách)"
+  },
+  "回": {
+    "meaning_vi": "về, quay lại, lần"
+  },
+  "东西": {
+    "meaning_vi": "đồ vật, vật dụng"
+  },
+  "三": {
+    "meaning_vi": "số ba"
+  },
+  "买": {
+    "meaning_vi": "mua"
+  },
+  "岁": {
+    "meaning_vi": "tuổi"
+  },
+  "住": {
+    "meaning_vi": "ở, sống, trú ngụ"
+  },
+  "朋友": {
+    "meaning_vi": "bạn bè"
+  },
+  "水": {
+    "meaning_vi": "nước"
+  },
+  "写": {
+    "meaning_vi": "viết"
+  },
+  "日": {
+    "meaning_vi": "ngày, mặt trời"
+  },
+  "喝": {
+    "meaning_vi": "uống"
+  },
+  "学校": {
+    "meaning_vi": "trường học"
+  },
+  "坐": {
+    "meaning_vi": "ngồi"
+  },
+  "认识": {
+    "meaning_vi": "quen biết, nhận thức"
+  },
+  "明天": {
+    "meaning_vi": "ngày mai"
+  },
+  "四": {
+    "meaning_vi": "số bốn"
+  },
+  "块": {
+    "meaning_vi": "miếng, cục, tệ (tiền)"
+  },
+  "谢谢": {
+    "meaning_vi": "cảm ơn"
+  },
+  "多少": {
+    "meaning_vi": "bao nhiêu"
+  },
+  "妈妈": {
+    "meaning_vi": "mẹ"
+  },
+  "少": {
+    "meaning_vi": "ít"
+  },
+  "电影": {
+    "meaning_vi": "phim ảnh"
+  },
+  "哪": {
+    "meaning_vi": "nào"
+  },
+  "昨天": {
+    "meaning_vi": "hôm qua"
+  },
+  "书": {
+    "meaning_vi": "sách"
+  },
+  "五": {
+    "meaning_vi": "số năm"
+  },
+  "先生": {
+    "meaning_vi": "tiên sinh, thầy, chồng"
+  },
+  "医院": {
+    "meaning_vi": "bệnh viện"
+  },
+  "学生": {
+    "meaning_vi": "học sinh, sinh viên"
+  },
+  "二": {
+    "meaning_vi": "số hai"
+  },
+  "儿子": {
+    "meaning_vi": "con trai"
+  },
+  "中国": {
+    "meaning_vi": "Trung Quốc"
+  },
+  "电视": {
+    "meaning_vi": "ti vi"
+  },
+  "下午": {
+    "meaning_vi": "buổi chiều"
+  },
+  "学习": {
+    "meaning_vi": "học tập"
+  },
+  "老师": {
+    "meaning_vi": "giáo viên, thầy cô"
+  },
+  "六": {
+    "meaning_vi": "số sáu"
+  },
+  "医生": {
+    "meaning_vi": "bác sĩ"
+  },
+  "名字": {
+    "meaning_vi": "tên"
+  },
+  "十": {
+    "meaning_vi": "số mười"
+  },
+  "看见": {
+    "meaning_vi": "nhìn thấy"
+  },
+  "女儿": {
+    "meaning_vi": "con gái"
+  },
+  "说话": {
+    "meaning_vi": "nói chuyện"
+  },
+  "爸爸": {
+    "meaning_vi": "bố, ba"
+  },
+  "字": {
+    "meaning_vi": "chữ"
+  },
+  "高兴": {
+    "meaning_vi": "vui vẻ"
+  },
+  "热": {
+    "meaning_vi": "nóng"
+  },
+  "睡觉": {
+    "meaning_vi": "đi ngủ"
+  },
+  "电脑": {
+    "meaning_vi": "máy tính"
+  },
+  "读": {
+    "meaning_vi": "đọc, dấu phẩy"
+  },
+  "冷": {
+    "meaning_vi": "lạnh"
+  },
+  "飞机": {
+    "meaning_vi": "máy bay"
+  },
+  "打电话": {
+    "meaning_vi": "gọi điện thoại"
+  },
+  "八": {
+    "meaning_vi": "số tám"
+  },
+  "七": {
+    "meaning_vi": "số bảy"
+  },
+  "菜": {
+    "meaning_vi": "món ăn, rau"
+  },
+  "衣服": {
+    "meaning_vi": "quần áo"
+  },
+  "小姐": {
+    "meaning_vi": "cô gái, tiểu thư"
+  },
+  "对不起": {
+    "meaning_vi": "xin lỗi"
+  },
+  "天气": {
+    "meaning_vi": "thời tiết"
+  },
+  "同学": {
+    "meaning_vi": "bạn học"
+  },
+  "茶": {
+    "meaning_vi": "trà, chè"
+  },
+  "星期": {
+    "meaning_vi": "tuần, thứ"
+  },
+  "九": {
+    "meaning_vi": "số chín"
+  },
+  "上午": {
+    "meaning_vi": "buổi sáng"
+  },
+  "再见": {
+    "meaning_vi": "tạm biệt"
+  },
+  "中午": {
+    "meaning_vi": "buổi trưa"
+  },
+  "水果": {
+    "meaning_vi": "hoa quả, trái cây"
+  },
+  "商店": {
+    "meaning_vi": "cửa hàng"
+  },
+  "没关系": {
+    "meaning_vi": "không sao"
+  },
+  "零": {
+    "meaning_vi": "số không"
+  },
+  "桌子": {
+    "meaning_vi": "cái bàn"
+  },
+  "北京": {
+    "meaning_vi": "Bắc Kinh"
+  },
+  "下雨": {
+    "meaning_vi": "mưa"
+  },
+  "杯子": {
+    "meaning_vi": "cốc, ly"
+  },
+  "米饭": {
+    "meaning_vi": "cơm"
+  },
+  "汉语": {
+    "meaning_vi": "tiếng Trung"
+  },
+  "不客气": {
+    "meaning_vi": "không có gì"
+  },
+  "就": {
+    "meaning_vi": "thì, ngay"
+  },
+  "要": {
+    "meaning_vi": "muốn, cần"
+  },
+  "也": {
+    "meaning_vi": "cũng"
+  },
+  "到": {
+    "meaning_vi": "đến"
+  },
+  "还": {
+    "meaning_vi": "vẫn, còn"
+  },
+  "着": {
+    "meaning_vi": "đang (trợ từ)"
+  },
+  "给": {
+    "meaning_vi": "cho, đưa cho"
+  },
+  "吧": {
+    "meaning_vi": "nhé, đấy (trợ từ)"
+  },
+  "从": {
+    "meaning_vi": "từ"
+  },
+  "真": {
+    "meaning_vi": "thật, thực sự"
+  },
+  "两": {
+    "meaning_vi": "hai"
+  },
+  "出": {
+    "meaning_vi": "ra, xuất"
+  },
+  "最": {
+    "meaning_vi": "nhất"
+  },
+  "再": {
+    "meaning_vi": "lại, nữa"
+  },
+  "次": {
+    "meaning_vi": "lần, thứ"
+  },
+  "知道": {
+    "meaning_vi": "biết, hiểu"
+  },
+  "走": {
+    "meaning_vi": "đi, chạy"
+  },
+  "时间": {
+    "meaning_vi": "thời gian"
+  },
+  "新": {
+    "meaning_vi": "mới"
+  },
+  "找": {
+    "meaning_vi": "tìm kiếm"
+  },
+  "快": {
+    "meaning_vi": "nhanh"
+  },
+  "比": {
+    "meaning_vi": "so sánh, hơn"
+  },
+  "觉得": {
+    "meaning_vi": "cảm thấy, cho rằng"
+  },
+  "一起": {
+    "meaning_vi": "cùng nhau"
+  },
+  "非常": {
+    "meaning_vi": "vô cùng, cực kỳ"
+  },
+  "孩子": {
+    "meaning_vi": "trẻ con, con cái"
+  },
+  "别": {
+    "meaning_vi": "đừng, khác"
+  },
+  "问": {
+    "meaning_vi": "hỏi"
+  },
+  "告诉": {
+    "meaning_vi": "nói cho biết, bảo"
+  },
+  "号": {
+    "meaning_vi": "số, ngày"
+  },
+  "高": {
+    "meaning_vi": "cao"
+  },
+  "准备": {
+    "meaning_vi": "chuẩn bị"
+  },
+  "进": {
+    "meaning_vi": "vào, tiến vào"
+  },
+  "您": {
+    "meaning_vi": "ngài, ông/bà"
+  },
+  "送": {
+    "meaning_vi": "tặng, tiễn, gửi"
+  },
+  "笑": {
+    "meaning_vi": "cười"
+  },
+  "女人": {
+    "meaning_vi": "phụ nữ"
+  },
+  "小时": {
+    "meaning_vi": "tiếng đồng hồ"
+  },
+  "路": {
+    "meaning_vi": "đường, tuyến đường"
+  },
+  "男人": {
+    "meaning_vi": "đàn ông"
+  },
+  "正在": {
+    "meaning_vi": "đang"
+  },
+  "门": {
+    "meaning_vi": "cửa"
+  },
+  "穿": {
+    "meaning_vi": "mặc, đi (giày)"
+  },
+  "外": {
+    "meaning_vi": "ngoài, bên ngoài"
+  },
+  "晚上": {
+    "meaning_vi": "buổi tối"
+  },
+  "错": {
+    "meaning_vi": "sai, lỗi"
+  },
+  "远": {
+    "meaning_vi": "xa"
+  },
+  "身体": {
+    "meaning_vi": "thân thể, sức khỏe"
+  },
+  "元": {
+    "meaning_vi": "đồng (tiền Trung Quốc)"
+  },
+  "介绍": {
+    "meaning_vi": "giới thiệu"
+  },
+  "手机": {
+    "meaning_vi": "điện thoại di động"
+  },
+  "忙": {
+    "meaning_vi": "bận rộn"
+  },
+  "白": {
+    "meaning_vi": "trắng, họ Bạch"
+  },
+  "去年": {
+    "meaning_vi": "năm ngoái"
+  },
+  "票": {
+    "meaning_vi": "vé"
+  },
+  "早上": {
+    "meaning_vi": "buổi sáng"
+  },
+  "回答": {
+    "meaning_vi": "trả lời"
+  },
+  "累": {
+    "meaning_vi": "mệt mỏi"
+  },
+  "休息": {
+    "meaning_vi": "nghỉ ngơi"
+  },
+  "洗": {
+    "meaning_vi": "giặt, rửa"
+  },
+  "房间": {
+    "meaning_vi": "phòng"
+  },
+  "上班": {
+    "meaning_vi": "đi làm"
+  },
+  "生日": {
+    "meaning_vi": "sinh nhật"
+  },
+  "姐姐": {
+    "meaning_vi": "chị gái"
+  },
+  "分钟": {
+    "meaning_vi": "phút"
+  },
+  "狗": {
+    "meaning_vi": "con chó"
+  },
+  "漂亮": {
+    "meaning_vi": "đẹp, xinh đẹp"
+  },
+  "猫": {
+    "meaning_vi": "con mèo"
+  },
+  "喂": {
+    "meaning_vi": "alo (khi nghe điện thoại)"
+  },
+  "怎么样": {
+    "meaning_vi": "thế nào, ra sao"
+  },
+  "出租车": {
+    "meaning_vi": "xe taxi"
+  },
+  "椅子": {
+    "meaning_vi": "cái ghế"
+  },
+  "饭馆": {
+    "meaning_vi": "nhà hàng, quán ăn"
+  },
+  "让": {
+    "meaning_vi": "nhường, để cho"
+  },
+  "为": {
+    "meaning_vi": "vì, cho"
+  },
+  "可以": {
+    "meaning_vi": "có thể"
+  },
+  "得": {
+    "meaning_vi": "được, phải"
+  },
+  "已经": {
+    "meaning_vi": "đã, rồi"
+  },
+  "因为": {
+    "meaning_vi": "bởi vì"
+  },
+  "问题": {
+    "meaning_vi": "vấn đề, câu hỏi"
+  },
+  "它": {
+    "meaning_vi": "nó"
+  },
+  "但是": {
+    "meaning_vi": "nhưng, nhưng mà"
+  },
+  "可能": {
+    "meaning_vi": "có thể, có lẽ"
+  },
+  "所以": {
+    "meaning_vi": "cho nên, vì thế"
+  },
+  "向": {
+    "meaning_vi": "hướng về, hướng"
+  },
+  "大家": {
+    "meaning_vi": "mọi người"
+  },
+  "公司": {
+    "meaning_vi": "công ty"
+  },
+  "长": {
+    "meaning_vi": "dài, trưởng"
+  },
+  "事情": {
+    "meaning_vi": "việc, sự việc"
+  },
+  "件": {
+    "meaning_vi": "cái, chiếc (lượng từ)"
+  },
+  "完": {
+    "meaning_vi": "xong, hoàn thành"
+  },
+  "帮助": {
+    "meaning_vi": "giúp đỡ"
+  },
+  "卖": {
+    "meaning_vi": "bán"
+  },
+  "快乐": {
+    "meaning_vi": "vui vẻ, hạnh phúc"
+  },
+  "懂": {
+    "meaning_vi": "hiểu"
+  },
+  "药": {
+    "meaning_vi": "thuốc"
+  },
+  "黑": {
+    "meaning_vi": "màu đen, đen"
+  },
+  "红": {
+    "meaning_vi": "màu đỏ, đỏ"
+  },
+  "欢迎": {
+    "meaning_vi": "hoan nghênh, chào đón"
+  },
+  "眼睛": {
+    "meaning_vi": "mắt, con mắt"
+  },
+  "近": {
+    "meaning_vi": "gần"
+  },
+  "离": {
+    "meaning_vi": "cách, rời xa"
+  },
+  "意思": {
+    "meaning_vi": "ý nghĩa, ý định"
+  },
+  "运动": {
+    "meaning_vi": "vận động, thể thao"
+  },
+  "鱼": {
+    "meaning_vi": "con cá"
+  },
+  "船": {
+    "meaning_vi": "thuyền, tàu"
+  },
+  "千": {
+    "meaning_vi": "nghìn, ngàn"
+  },
+  "颜色": {
+    "meaning_vi": "màu sắc"
+  },
+  "雪": {
+    "meaning_vi": "tuyết"
+  },
+  "报纸": {
+    "meaning_vi": "báo, tờ báo"
+  },
+  "旅游": {
+    "meaning_vi": "du lịch"
+  },
+  "题": {
+    "meaning_vi": "đề, bài tập"
+  },
+  "便宜": {
+    "meaning_vi": "rẻ"
+  },
+  "自行车": {
+    "meaning_vi": "xe đạp"
+  },
+  "课": {
+    "meaning_vi": "môn học, bài học"
+  },
+  "哥哥": {
+    "meaning_vi": "anh trai"
+  },
+  "考试": {
+    "meaning_vi": "kiểm tra, thi cử"
+  },
+  "慢": {
+    "meaning_vi": "chậm"
+  },
+  "旁边": {
+    "meaning_vi": "bên cạnh"
+  },
+  "妹妹": {
+    "meaning_vi": "em gái"
+  },
+  "贵": {
+    "meaning_vi": "đắt, quý"
+  },
+  "机场": {
+    "meaning_vi": "sân bay"
+  },
+  "弟弟": {
+    "meaning_vi": "em trai"
+  },
+  "百": {
+    "meaning_vi": "trăm, họ Bách"
+  },
+  "好吃": {
+    "meaning_vi": "ngon"
+  },
+  "起床": {
+    "meaning_vi": "thức dậy"
+  },
+  "唱歌": {
+    "meaning_vi": "ca hát"
+  },
+  "右边": {
+    "meaning_vi": "bên phải"
+  },
+  "牛奶": {
+    "meaning_vi": "sữa bò"
+  },
+  "鸡蛋": {
+    "meaning_vi": "trứng gà"
+  },
+  "生病": {
+    "meaning_vi": "ốm đau, mắc bệnh"
+  },
+  "左边": {
+    "meaning_vi": "bên trái"
+  },
+  "用": {
+    "meaning_vi": "dùng, sử dụng"
+  },
+  "地": {
+    "meaning_vi": "trợ từ trạng ngữ"
+  },
+  "跟": {
+    "meaning_vi": "cùng, theo"
+  },
+  "还是": {
+    "meaning_vi": "vẫn, hay là"
+  },
+  "一样": {
+    "meaning_vi": "giống nhau"
+  },
+  "重要": {
+    "meaning_vi": "quan trọng"
+  },
+  "地方": {
+    "meaning_vi": "nơi chốn, địa phương"
+  },
+  "老": {
+    "meaning_vi": "già, cũ, lâu năm"
+  },
+  "放": {
+    "meaning_vi": "đặt, để, thả"
+  },
+  "拿": {
+    "meaning_vi": "cầm, lấy"
+  },
+  "先": {
+    "meaning_vi": "trước"
+  },
+  "国家": {
+    "meaning_vi": "quốc gia, đất nước"
+  },
+  "分": {
+    "meaning_vi": "chia, điểm, phút"
+  },
+  "别人": {
+    "meaning_vi": "người khác"
+  },
+  "站": {
+    "meaning_vi": "đứng, trạm"
+  },
+  "花": {
+    "meaning_vi": "hoa, tiêu tiền, họ Hoa"
+  },
+  "难": {
+    "meaning_vi": "khó"
+  },
+  "口": {
+    "meaning_vi": "miệng, lượng từ cho người"
+  },
+  "明白": {
+    "meaning_vi": "hiểu rõ, rõ ràng"
+  },
+  "记得": {
+    "meaning_vi": "nhớ"
+  },
+  "半": {
+    "meaning_vi": "một nửa"
+  },
+  "包": {
+    "meaning_vi": "túi, gói, họ Bao"
+  },
+  "楼": {
+    "meaning_vi": "tòa nhà, lầu"
+  },
+  "马上": {
+    "meaning_vi": "ngay lập tức"
+  },
+  "西": {
+    "meaning_vi": "phía tây, Tây Ban Nha"
+  },
+  "差": {
+    "meaning_vi": "kém, sai lệch"
+  },
+  "教": {
+    "meaning_vi": "dạy, họ Giáo"
+  },
+  "认真": {
+    "meaning_vi": "chăm chỉ, nghiêm túc"
+  },
+  "关": {
+    "meaning_vi": "đóng, cửa ải, họ Quan"
+  },
+  "班": {
+    "meaning_vi": "lớp, ca làm việc"
+  },
+  "坏": {
+    "meaning_vi": "hỏng, xấu"
+  },
+  "一边": {
+    "meaning_vi": "một bên, vừa... vừa..."
+  },
+  "忘记": {
+    "meaning_vi": "quên"
+  },
+  "饿": {
+    "meaning_vi": "đói"
+  },
+  "树": {
+    "meaning_vi": "cây"
+  },
+  "东": {
+    "meaning_vi": "phía đông, họ Đông"
+  },
+  "南": {
+    "meaning_vi": "phía nam, họ Nam"
+  },
+  "帮忙": {
+    "meaning_vi": "giúp đỡ"
+  },
+  "见面": {
+    "meaning_vi": "gặp mặt"
+  },
+  "中间": {
+    "meaning_vi": "ở giữa, trung gian"
+  },
+  "生气": {
+    "meaning_vi": "tức giận"
+  },
+  "一会儿": {
+    "meaning_vi": "một lát, chốc lát"
+  },
+  "干净": {
+    "meaning_vi": "sạch sẽ"
+  },
+  "奶奶": {
+    "meaning_vi": "bà nội"
+  },
+  "爷爷": {
+    "meaning_vi": "ông nội"
+  },
+  "地图": {
+    "meaning_vi": "bản đồ"
+  },
+  "图书馆": {
+    "meaning_vi": "thư viện"
+  },
+  "上网": {
+    "meaning_vi": "lên mạng"
+  },
+  "面包": {
+    "meaning_vi": "bánh mì"
+  },
+  "爱好": {
+    "meaning_vi": "sở thích"
+  },
+  "有名": {
+    "meaning_vi": "nổi tiếng"
+  },
+  "渴": {
+    "meaning_vi": "khát"
+  },
+  "洗手间": {
+    "meaning_vi": "phòng vệ sinh"
+  },
+  "对": {
+    "meaning_vi": "đúng, đối với"
+  },
+  "过": {
+    "meaning_vi": "qua, trải qua"
+  },
+  "等": {
+    "meaning_vi": "đợi, chờ"
+  },
+  "起来": {
+    "meaning_vi": "đứng lên, dậy"
+  },
+  "最后": {
+    "meaning_vi": "cuối cùng"
+  },
+  "行": {
+    "meaning_vi": "được, hàng lối"
+  },
+  "干": {
+    "meaning_vi": "làm, khô"
+  },
+  "试": {
+    "meaning_vi": "thử"
+  },
+  "动作": {
+    "meaning_vi": "động tác"
+  },
+  "最好": {
+    "meaning_vi": "tốt nhất"
+  },
+  "知识": {
+    "meaning_vi": "kiến thức"
+  },
+  "页": {
+    "meaning_vi": "trang (sách)"
+  },
+  "开玩笑": {
+    "meaning_vi": "nói đùa"
+  },
+  "中文": {
+    "meaning_vi": "tiếng Trung"
+  },
+  "请假": {
+    "meaning_vi": "xin phép nghỉ"
+  },
+  "正": {
+    "meaning_vi": "chính, đang"
+  },
+  "重": {
+    "meaning_vi": "nặng, quan trọng"
+  },
+  "毛": {
+    "meaning_vi": "lông, hào (tiền)"
+  },
+  "工人": {
+    "meaning_vi": "công nhân"
+  },
+  "日期": {
+    "meaning_vi": "ngày tháng"
+  },
+  "包子": {
+    "meaning_vi": "bánh bao"
+  },
+  "说": {
+    "meaning_vi": "nói"
+  },
+  "没有": {
+    "meaning_vi": "không có"
+  },
+  "他们": {
+    "meaning_vi": "họ, bọn họ"
+  },
+  "中": {
+    "meaning_vi": "giữa, trong"
+  },
+  "天": {
+    "meaning_vi": "ngày, trời"
+  },
+  "事": {
+    "meaning_vi": "việc, sự việc"
+  },
+  "后": {
+    "meaning_vi": "sau, phía sau"
+  },
+  "你们": {
+    "meaning_vi": "các bạn, các ngươi"
+  },
+  "前": {
+    "meaning_vi": "trước, phía trước"
+  },
+  "这些": {
+    "meaning_vi": "những cái này"
+  },
+  "打": {
+    "meaning_vi": "đánh, đập"
+  },
+  "还有": {
+    "meaning_vi": "còn có, ngoài ra"
+  },
+  "话": {
+    "meaning_vi": "lời nói, tiếng"
+  },
+  "看到": {
+    "meaning_vi": "nhìn thấy"
+  },
+  "起": {
+    "meaning_vi": "đứng lên, khởi đầu"
+  },
+  "见": {
+    "meaning_vi": "gặp, nhìn thấy"
+  },
+  "车": {
+    "meaning_vi": "xe"
+  },
+  "一些": {
+    "meaning_vi": "một ít, vài"
+  },
+  "找到": {
+    "meaning_vi": "tìm thấy"
+  },
+  "手": {
+    "meaning_vi": "bàn tay"
+  },
+  "这里": {
+    "meaning_vi": "ở đây, đây"
+  },
+  "出来": {
+    "meaning_vi": "đi ra, xuất hiện"
+  },
+  "得到": {
+    "meaning_vi": "đạt được, nhận được"
+  },
+  "那些": {
+    "meaning_vi": "những cái đó, những kia"
+  },
+  "电话": {
+    "meaning_vi": "điện thoại"
+  },
+  "女": {
+    "meaning_vi": "nữ, con gái"
+  },
+  "有些": {
+    "meaning_vi": "có một số, hơi"
+  },
+  "帮": {
+    "meaning_vi": "giúp đỡ"
+  },
+  "早": {
+    "meaning_vi": "sớm, buổi sáng"
+  },
+  "们": {
+    "meaning_vi": "hậu tố số nhiều"
+  },
+  "身上": {
+    "meaning_vi": "trên người"
+  },
+  "睡": {
+    "meaning_vi": "ngủ"
+  },
+  "回来": {
+    "meaning_vi": "trở về, quay lại"
+  },
+  "妈": {
+    "meaning_vi": "mẹ, má"
+  },
+  "球": {
+    "meaning_vi": "quả bóng"
+  },
+  "学": {
+    "meaning_vi": "học, học tập"
+  },
+  "第二": {
+    "meaning_vi": "thứ hai"
+  },
+  "别的": {
+    "meaning_vi": "khác, cái khác"
+  },
+  "间": {
+    "meaning_vi": "gian, giữa"
+  },
+  "跑": {
+    "meaning_vi": "chạy"
+  },
+  "回家": {
+    "meaning_vi": "về nhà"
+  },
+  "晚": {
+    "meaning_vi": "muộn, tối"
+  },
+  "男": {
+    "meaning_vi": "nam, con trai"
+  },
+  "动": {
+    "meaning_vi": "động, di chuyển"
+  },
+  "真的": {
+    "meaning_vi": "thật sự, đích thực"
+  },
+  "子": {
+    "meaning_vi": "con, đứa trẻ, hậu tố"
+  },
+  "杯": {
+    "meaning_vi": "cốc, ly"
+  },
+  "歌": {
+    "meaning_vi": "bài hát, ca khúc"
+  },
+  "哪里": {
+    "meaning_vi": "đâu, ở đâu"
+  },
+  "那里": {
+    "meaning_vi": "ở đó, chỗ đó"
+  },
+  "飞": {
+    "meaning_vi": "bay"
+  },
+  "出去": {
+    "meaning_vi": "đi ra ngoài"
+  },
+  "唱": {
+    "meaning_vi": "hát"
+  },
+  "大学": {
+    "meaning_vi": "trường đại học"
+  },
+  "病": {
+    "meaning_vi": "bệnh, ốm"
+  },
+  "她们": {
+    "meaning_vi": "họ (chỉ nữ giới)"
+  },
+  "今年": {
+    "meaning_vi": "năm nay"
+  },
+  "听到": {
+    "meaning_vi": "nghe thấy"
+  },
+  "汽车": {
+    "meaning_vi": "xe ô tô"
+  },
+  "来到": {
+    "meaning_vi": "đến, đi đến"
+  },
+  "床": {
+    "meaning_vi": "giường"
+  },
+  "回到": {
+    "meaning_vi": "trở về đến"
+  },
+  "第": {
+    "meaning_vi": "thứ (số thứ tự)"
+  },
+  "家里": {
+    "meaning_vi": "trong nhà, nhà"
+  },
+  "不用": {
+    "meaning_vi": "không cần"
+  },
+  "忘": {
+    "meaning_vi": "quên"
+  },
+  "房子": {
+    "meaning_vi": "nhà, ngôi nhà"
+  },
+  "电": {
+    "meaning_vi": "điện"
+  },
+  "山": {
+    "meaning_vi": "núi"
+  },
+  "常": {
+    "meaning_vi": "thường, thường xuyên"
+  },
+  "记": {
+    "meaning_vi": "ghi nhớ, ghi chép"
+  },
+  "哥": {
+    "meaning_vi": "anh trai"
+  },
+  "爸": {
+    "meaning_vi": "bố, ba"
+  },
+  "风": {
+    "meaning_vi": "gió"
+  },
+  "回去": {
+    "meaning_vi": "trở về"
+  },
+  "打开": {
+    "meaning_vi": "mở ra"
+  },
+  "病人": {
+    "meaning_vi": "bệnh nhân"
+  },
+  "肉": {
+    "meaning_vi": "thịt"
+  },
+  "有的": {
+    "meaning_vi": "có cái"
+  },
+  "左": {
+    "meaning_vi": "bên trái"
+  },
+  "吃饭": {
+    "meaning_vi": "ăn cơm"
+  },
+  "右": {
+    "meaning_vi": "bên phải"
+  },
+  "国": {
+    "meaning_vi": "nước"
+  },
+  "饭": {
+    "meaning_vi": "cơm, bữa ăn"
+  },
+  "一半": {
+    "meaning_vi": "một nửa"
+  },
+  "家人": {
+    "meaning_vi": "người nhà"
+  },
+  "有时": {
+    "meaning_vi": "có khi"
+  },
+  "进去": {
+    "meaning_vi": "đi vào"
+  },
+  "没什么": {
+    "meaning_vi": "không có gì"
+  },
+  "路上": {
+    "meaning_vi": "trên đường"
+  },
+  "有时候": {
+    "meaning_vi": "thỉnh thoảng"
+  },
+  "北": {
+    "meaning_vi": "phía bắc"
+  },
+  "进来": {
+    "meaning_vi": "đi vào"
+  },
+  "好看": {
+    "meaning_vi": "đẹp, hay"
+  },
+  "女生": {
+    "meaning_vi": "nữ sinh, con gái"
+  },
+  "地点": {
+    "meaning_vi": "địa điểm"
+  },
+  "雨": {
+    "meaning_vi": "mưa"
+  },
+  "车上": {
+    "meaning_vi": "trên xe"
+  },
+  "考": {
+    "meaning_vi": "thi, kiểm tra"
+  },
+  "地上": {
+    "meaning_vi": "mặt đất"
+  },
+  "记住": {
+    "meaning_vi": "ghi nhớ"
+  },
+  "下次": {
+    "meaning_vi": "lần sau"
+  },
+  "学院": {
+    "meaning_vi": "học viện"
+  },
+  "老人": {
+    "meaning_vi": "người cao tuổi"
+  },
+  "那边": {
+    "meaning_vi": "phía đó"
+  },
+  "在家": {
+    "meaning_vi": "ở nhà"
+  },
+  "网上": {
+    "meaning_vi": "trên mạng"
+  },
+  "明年": {
+    "meaning_vi": "năm sau"
+  },
+  "妹": {
+    "meaning_vi": "em gái"
+  },
+  "这儿": {
+    "meaning_vi": "đây, ở đây"
+  },
+  "哪儿": {
+    "meaning_vi": "đâu, ở đâu"
+  },
+  "不对": {
+    "meaning_vi": "không đúng"
+  },
+  "是不是": {
+    "meaning_vi": "phải không"
+  },
+  "开车": {
+    "meaning_vi": "lái xe"
+  },
+  "干什么": {
+    "meaning_vi": "làm gì"
+  },
+  "奶": {
+    "meaning_vi": "sữa, bà"
+  },
+  "门口": {
+    "meaning_vi": "cửa ra vào"
+  },
+  "常常": {
+    "meaning_vi": "thường xuyên"
+  },
+  "这边": {
+    "meaning_vi": "bên này"
+  },
+  "男生": {
+    "meaning_vi": "nam sinh, con trai"
+  },
+  "火车": {
+    "meaning_vi": "xe lửa"
+  },
+  "上次": {
+    "meaning_vi": "lần trước"
+  },
+  "上学": {
+    "meaning_vi": "đi học"
+  },
+  "女朋友": {
+    "meaning_vi": "bạn gái"
+  },
+  "上课": {
+    "meaning_vi": "lên lớp, đi học"
+  },
+  "听见": {
+    "meaning_vi": "nghe thấy"
+  },
+  "新年": {
+    "meaning_vi": "năm mới"
+  },
+  "男朋友": {
+    "meaning_vi": "bạn trai"
+  },
+  "下班": {
+    "meaning_vi": "tan làm"
+  },
+  "读书": {
+    "meaning_vi": "đọc sách, học tập"
+  },
+  "那儿": {
+    "meaning_vi": "ở đó, chỗ đó"
+  },
+  "姐": {
+    "meaning_vi": "chị gái"
+  },
+  "坐下": {
+    "meaning_vi": "ngồi xuống"
+  },
+  "白天": {
+    "meaning_vi": "ban ngày"
+  },
+  "请问": {
+    "meaning_vi": "xin hỏi"
+  },
+  "哪些": {
+    "meaning_vi": "những cái nào, ai"
+  },
+  "晚饭": {
+    "meaning_vi": "bữa tối, cơm tối"
+  },
+  "小学": {
+    "meaning_vi": "trường tiểu học"
+  },
+  "国外": {
+    "meaning_vi": "nước ngoài"
+  },
+  "饭店": {
+    "meaning_vi": "nhà hàng, khách sạn"
+  },
+  "中学": {
+    "meaning_vi": "trường trung học"
+  },
+  "商场": {
+    "meaning_vi": "trung tâm mua sắm"
+  },
+  "楼下": {
+    "meaning_vi": "tầng dưới"
+  },
+  "外国": {
+    "meaning_vi": "nước ngoài"
+  },
+  "好听": {
+    "meaning_vi": "nghe hay"
+  },
+  "开会": {
+    "meaning_vi": "họp, mở hội nghị"
+  },
+  "钱包": {
+    "meaning_vi": "ví tiền, bóp tiền"
+  },
+  "大学生": {
+    "meaning_vi": "sinh viên đại học"
+  },
+  "车站": {
+    "meaning_vi": "bến xe, nhà ga"
+  },
+  "走路": {
+    "meaning_vi": "đi bộ"
+  },
+  "小朋友": {
+    "meaning_vi": "trẻ em, bé con"
+  },
+  "有用": {
+    "meaning_vi": "có ích, hữu dụng"
+  },
+  "不大": {
+    "meaning_vi": "không lớn lắm"
+  },
+  "午饭": {
+    "meaning_vi": "bữa trưa, cơm trưa"
+  },
+  "上车": {
+    "meaning_vi": "lên xe"
+  },
+  "马路": {
+    "meaning_vi": "đường cái, đường phố"
+  },
+  "门票": {
+    "meaning_vi": "vé vào cửa"
+  },
+  "机票": {
+    "meaning_vi": "vé máy bay"
+  },
+  "楼上": {
+    "meaning_vi": "tầng trên"
+  },
+  "打球": {
+    "meaning_vi": "đánh bóng"
+  },
+  "下车": {
+    "meaning_vi": "xuống xe"
+  },
+  "放假": {
+    "meaning_vi": "nghỉ lễ, nghỉ phép"
+  },
+  "路口": {
+    "meaning_vi": "ngã tư, giao lộ"
+  },
+  "弟": {
+    "meaning_vi": "em trai"
+  },
+  "电视机": {
+    "meaning_vi": "ti vi, máy thu hình"
+  },
+  "早饭": {
+    "meaning_vi": "bữa sáng, điểm tâm"
+  },
+  "一点儿": {
+    "meaning_vi": "một chút, một ít"
+  },
+  "书店": {
+    "meaning_vi": "tiệm sách, hiệu sách"
+  },
+  "放学": {
+    "meaning_vi": "tan trường"
+  },
+  "关上": {
+    "meaning_vi": "đóng lại, tắt (máy)"
+  },
+  "玩儿": {
+    "meaning_vi": "chơi, đi chơi"
+  },
+  "半天": {
+    "meaning_vi": "nửa ngày, một hồi lâu"
+  },
+  "星期天": {
+    "meaning_vi": "ngày Chủ nhật"
+  },
+  "车票": {
+    "meaning_vi": "vé xe"
+  },
+  "看病": {
+    "meaning_vi": "khám bệnh, đi khám"
+  },
+  "电影院": {
+    "meaning_vi": "rạp chiếu phim"
+  },
+  "前天": {
+    "meaning_vi": "hôm kia"
+  },
+  "后天": {
+    "meaning_vi": "ngàykia"
+  },
+  "下课": {
+    "meaning_vi": "tan học"
+  },
+  "里边": {
+    "meaning_vi": "bên trong, phía trong"
+  },
+  "外语": {
+    "meaning_vi": "ngoại ngữ"
+  },
+  "没事儿": {
+    "meaning_vi": "không có việc gì, rảnh rỗi"
+  },
+  "一块儿": {
+    "meaning_vi": "cùng nhau, cùng lúc"
+  },
+  "书包": {
+    "meaning_vi": "cặp sách"
+  },
+  "小学生": {
+    "meaning_vi": "học sinh tiểu học"
+  },
+  "外边": {
+    "meaning_vi": "bên ngoài"
+  },
+  "中学生": {
+    "meaning_vi": "học sinh trung học"
+  },
+  "本子": {
+    "meaning_vi": "vở, sổ tay"
+  },
+  "星期日": {
+    "meaning_vi": "chủ nhật"
+  },
+  "课本": {
+    "meaning_vi": "sách giáo khoa"
+  },
+  "后边": {
+    "meaning_vi": "phía sau, đằng sau"
+  },
+  "西边": {
+    "meaning_vi": "phía tây"
+  },
+  "上边": {
+    "meaning_vi": "phía trên"
+  },
+  "打车": {
+    "meaning_vi": "bắt taxi"
+  },
+  "东边": {
+    "meaning_vi": "phía đông"
+  },
+  "南边": {
+    "meaning_vi": "phía nam"
+  },
+  "北边": {
+    "meaning_vi": "phía bắc"
+  },
+  "女孩儿": {
+    "meaning_vi": "con gái, bé gái"
+  },
+  "下边": {
+    "meaning_vi": "phía dưới"
+  },
+  "汉字": {
+    "meaning_vi": "chữ Hán"
+  },
+  "请进": {
+    "meaning_vi": "mời vào"
+  },
+  "好玩儿": {
+    "meaning_vi": "thú vị, vui"
+  },
+  "前边": {
+    "meaning_vi": "phía trước"
+  },
+  "小孩儿": {
+    "meaning_vi": "đứa trẻ, trẻ con"
+  },
+  "教学楼": {
+    "meaning_vi": "tòa nhà dạy học"
+  },
+  "网友": {
+    "meaning_vi": "bạn mạng"
+  },
+  "课文": {
+    "meaning_vi": "bài khóa"
+  },
+  "请坐": {
+    "meaning_vi": "mời ngồi"
+  },
+  "半年": {
+    "meaning_vi": "nửa năm"
+  },
+  "听写": {
+    "meaning_vi": "nghe viết, chính tả"
+  },
+  "一下儿": {
+    "meaning_vi": "một chút, một lát"
+  },
+  "有一些": {
+    "meaning_vi": "có một số, hơi"
+  },
+  "男孩儿": {
+    "meaning_vi": "con trai, bé trai"
+  },
+  "面条儿": {
+    "meaning_vi": "mì sợi"
+  }
+}

@@ -18,7 +18,7 @@ htmlcov/
 venv/
 
 # Local SQLite databases & runtime data
-data/
+/data/
 *.db
 *.sqlite
 *.sqlite3

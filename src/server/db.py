@@ -199,6 +199,68 @@ CREATE TABLE IF NOT EXISTS roleplay_attempts (
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
 CREATE INDEX IF NOT EXISTS idx_roleplay_user_date ON roleplay_attempts(user_id, created_at);
+
+CREATE TABLE IF NOT EXISTS placement_results_v2 (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    estimated_level INTEGER NOT NULL,
+    recommended_target_level INTEGER NOT NULL,
+    accuracy_pct REAL NOT NULL,
+    weakest_skill TEXT NOT NULL,
+    skill_scores_json TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_placement_v2_user ON placement_results_v2(user_id, created_at);
+
+CREATE TABLE IF NOT EXISTS study_plans_v2 (
+    user_id TEXT PRIMARY KEY,
+    standard TEXT NOT NULL DEFAULT 'hsk30',
+    current_level INTEGER NOT NULL DEFAULT 0,
+    target_level INTEGER NOT NULL DEFAULT 3,
+    exam_date TEXT NOT NULL,
+    daily_minutes INTEGER NOT NULL DEFAULT 45,
+    daily_new_words INTEGER NOT NULL DEFAULT 15,
+    weak_skill TEXT NOT NULL DEFAULT 'listening',
+    plan_json TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS exam_v2_sessions (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    standard TEXT NOT NULL,
+    level INTEGER NOT NULL,
+    mode TEXT NOT NULL,
+    max_score INTEGER NOT NULL,
+    pass_score INTEGER NOT NULL,
+    total_score REAL NOT NULL,
+    listening_score REAL NOT NULL,
+    reading_score REAL NOT NULL,
+    writing_score REAL,
+    passed INTEGER NOT NULL DEFAULT 0,
+    report_json TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_exam_v2_user ON exam_v2_sessions(user_id, created_at);
+
+CREATE TABLE IF NOT EXISTS ai_grading_evaluations_v2 (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    eval_kind TEXT NOT NULL,
+    standard TEXT NOT NULL DEFAULT 'hsk30',
+    level INTEGER NOT NULL,
+    task_id TEXT NOT NULL DEFAULT 'custom',
+    mode TEXT NOT NULL,
+    total_score_100 REAL NOT NULL,
+    pillars_json TEXT NOT NULL,
+    feedback_vi TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_ai_eval_v2_user ON ai_grading_evaluations_v2(user_id, eval_kind, created_at);
 """
 
 _SCHEMA_SQL_POSTGRES = """
@@ -324,6 +386,64 @@ CREATE TABLE IF NOT EXISTS roleplay_attempts (
     created_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_roleplay_user_date ON roleplay_attempts(user_id, created_at);
+
+CREATE TABLE IF NOT EXISTS placement_results_v2 (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    estimated_level INTEGER NOT NULL,
+    recommended_target_level INTEGER NOT NULL,
+    accuracy_pct DOUBLE PRECISION NOT NULL,
+    weakest_skill TEXT NOT NULL,
+    skill_scores_json TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_placement_v2_user ON placement_results_v2(user_id, created_at);
+
+CREATE TABLE IF NOT EXISTS study_plans_v2 (
+    user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    standard TEXT NOT NULL DEFAULT 'hsk30',
+    current_level INTEGER NOT NULL DEFAULT 0,
+    target_level INTEGER NOT NULL DEFAULT 3,
+    exam_date TEXT NOT NULL,
+    daily_minutes INTEGER NOT NULL DEFAULT 45,
+    daily_new_words INTEGER NOT NULL DEFAULT 15,
+    weak_skill TEXT NOT NULL DEFAULT 'listening',
+    plan_json TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS exam_v2_sessions (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    standard TEXT NOT NULL,
+    level INTEGER NOT NULL,
+    mode TEXT NOT NULL,
+    max_score INTEGER NOT NULL,
+    pass_score INTEGER NOT NULL,
+    total_score DOUBLE PRECISION NOT NULL,
+    listening_score DOUBLE PRECISION NOT NULL,
+    reading_score DOUBLE PRECISION NOT NULL,
+    writing_score DOUBLE PRECISION,
+    passed INTEGER NOT NULL DEFAULT 0,
+    report_json TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_exam_v2_user ON exam_v2_sessions(user_id, created_at);
+
+CREATE TABLE IF NOT EXISTS ai_grading_evaluations_v2 (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    eval_kind TEXT NOT NULL,
+    standard TEXT NOT NULL DEFAULT 'hsk30',
+    level INTEGER NOT NULL,
+    task_id TEXT NOT NULL DEFAULT 'custom',
+    mode TEXT NOT NULL,
+    total_score_100 DOUBLE PRECISION NOT NULL,
+    pillars_json TEXT NOT NULL,
+    feedback_vi TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_ai_eval_v2_user ON ai_grading_evaluations_v2(user_id, eval_kind, created_at);
 """
 
 _initialized_targets: set[str] = set()
@@ -1156,10 +1276,287 @@ def list_roleplay_attempts(user_id: str, *, limit: int = 20) -> list[dict[str, A
     ]
 
 
+def record_placement_result_v2(
+    *,
+    user_id: str,
+    estimated_level: int,
+    recommended_target_level: int,
+    accuracy_pct: float,
+    weakest_skill: str,
+    skill_scores: dict[str, Any],
+) -> dict[str, Any]:
+    """Persist placement diagnostic summary for user_id."""
+    rec_id = generate_id("pl2")
+    created_at = utc_now_iso()
+    with get_conn() as conn:
+        conn.execute(
+            """
+            INSERT INTO placement_results_v2 (
+                id, user_id, estimated_level, recommended_target_level,
+                accuracy_pct, weakest_skill, skill_scores_json, created_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                rec_id,
+                user_id,
+                int(estimated_level),
+                int(recommended_target_level),
+                float(accuracy_pct),
+                weakest_skill,
+                json.dumps(skill_scores, ensure_ascii=False),
+                created_at,
+            ),
+        )
+    return {
+        "placement_id": rec_id,
+        "estimated_level": int(estimated_level),
+        "recommended_target_level": int(recommended_target_level),
+        "accuracy_pct": float(accuracy_pct),
+        "weakest_skill": weakest_skill,
+        "skill_scores": skill_scores,
+        "created_at": created_at,
+    }
+
+
+def get_latest_placement_v2(user_id: str) -> dict[str, Any] | None:
+    """Return latest placement diagnostic result for user_id."""
+    with get_conn() as conn:
+        row = conn.execute(
+            """
+            SELECT id, estimated_level, recommended_target_level, accuracy_pct,
+                   weakest_skill, skill_scores_json, created_at
+            FROM placement_results_v2
+            WHERE user_id = ?
+            ORDER BY created_at DESC
+            LIMIT 1
+            """,
+            (user_id,),
+        ).fetchone()
+    if not row:
+        return None
+    return {
+        "placement_id": row["id"],
+        "estimated_level": int(row["estimated_level"]),
+        "recommended_target_level": int(row["recommended_target_level"]),
+        "accuracy_pct": float(row["accuracy_pct"]),
+        "weakest_skill": row["weakest_skill"],
+        "skill_scores": json.loads(row["skill_scores_json"]),
+        "created_at": row["created_at"],
+    }
+
+
+def upsert_study_plan_v2(user_id: str, plan: dict[str, Any]) -> dict[str, Any]:
+    """Create or update personalized HSK exam study plan for user_id."""
+    updated_at = utc_now_iso()
+    with get_conn() as conn:
+        conn.execute(
+            """
+            INSERT INTO study_plans_v2 (
+                user_id, standard, current_level, target_level, exam_date,
+                daily_minutes, daily_new_words, weak_skill, plan_json, updated_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(user_id) DO UPDATE SET
+                standard = excluded.standard,
+                current_level = excluded.current_level,
+                target_level = excluded.target_level,
+                exam_date = excluded.exam_date,
+                daily_minutes = excluded.daily_minutes,
+                daily_new_words = excluded.daily_new_words,
+                weak_skill = excluded.weak_skill,
+                plan_json = excluded.plan_json,
+                updated_at = excluded.updated_at
+            """,
+            (
+                user_id,
+                str(plan["standard"]),
+                int(plan["current_level"]),
+                int(plan["target_level"]),
+                str(plan["exam_date"]),
+                int(plan["daily_minutes"]),
+                int(plan["daily_new_words"]),
+                str(plan["weak_skill"]),
+                json.dumps(plan, ensure_ascii=False),
+                updated_at,
+            ),
+        )
+    return {**plan, "updated_at": updated_at}
+
+
+def get_study_plan_v2(user_id: str) -> dict[str, Any] | None:
+    """Fetch persisted study plan for user_id."""
+    with get_conn() as conn:
+        row = conn.execute(
+            "SELECT plan_json, updated_at FROM study_plans_v2 WHERE user_id = ?",
+            (user_id,),
+        ).fetchone()
+    if not row:
+        return None
+    data = json.loads(row["plan_json"])
+    data["updated_at"] = row["updated_at"]
+    return data
+
+
+def record_exam_v2_session(user_id: str, mode: str, report: dict[str, Any]) -> dict[str, Any]:
+    """Persist Dual-Standard HSK v2.0 exam report."""
+    sid = generate_id("ex2")
+    created_at = utc_now_iso()
+    writing_score = (report.get("writing") or {}).get("score_100") if report.get("writing") else None
+    with get_conn() as conn:
+        conn.execute(
+            """
+            INSERT INTO exam_v2_sessions (
+                id, user_id, standard, level, mode, max_score, pass_score,
+                total_score, listening_score, reading_score, writing_score,
+                passed, report_json, created_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                sid,
+                user_id,
+                str(report["standard"]),
+                int(report["level"]),
+                mode,
+                int(report["max_score"]),
+                int(report["pass_score"]),
+                float(report["total_score"]),
+                float(report["listening"]["score_100"]),
+                float(report["reading"]["score_100"]),
+                float(writing_score) if writing_score is not None else None,
+                1 if report["passed"] else 0,
+                json.dumps(report, ensure_ascii=False),
+                created_at,
+            ),
+        )
+    return {"exam_id": sid, "created_at": created_at, **report}
+
+
+def list_exam_v2_sessions(user_id: str, *, limit: int = 15) -> list[dict[str, Any]]:
+    """List recent Dual-Standard HSK v2.0 exam attempts."""
+    safe_limit = max(1, min(50, int(limit)))
+    with get_conn() as conn:
+        rows = conn.execute(
+            """
+            SELECT id, standard, level, mode, max_score, pass_score, total_score,
+                   listening_score, reading_score, writing_score, passed, created_at
+            FROM exam_v2_sessions
+            WHERE user_id = ?
+            ORDER BY created_at DESC
+            LIMIT ?
+            """,
+            (user_id, safe_limit),
+        ).fetchall()
+    return [
+        {
+            "exam_id": r["id"],
+            "standard": r["standard"],
+            "level": int(r["level"]),
+            "mode": r["mode"],
+            "max_score": int(r["max_score"]),
+            "pass_score": int(r["pass_score"]),
+            "total_score": float(r["total_score"]),
+            "listening_score": float(r["listening_score"]),
+            "reading_score": float(r["reading_score"]),
+            "writing_score": float(r["writing_score"]) if r["writing_score"] is not None else None,
+            "passed": bool(r["passed"]),
+            "created_at": r["created_at"],
+        }
+        for r in rows
+    ]
+
+
+def record_ai_evaluation_v2(
+    *,
+    user_id: str,
+    eval_kind: str,
+    standard: str,
+    level: int,
+    task_id: str,
+    mode: str,
+    total_score_100: float,
+    pillars: dict[str, Any],
+    feedback_vi: str,
+) -> dict[str, Any]:
+    """Persist structured Writing/Speaking rubric score ONLY (zero raw audio stored)."""
+    eid = generate_id("ev2")
+    created_at = utc_now_iso()
+    with get_conn() as conn:
+        conn.execute(
+            """
+            INSERT INTO ai_grading_evaluations_v2 (
+                id, user_id, eval_kind, standard, level, task_id,
+                mode, total_score_100, pillars_json, feedback_vi, created_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                eid,
+                user_id,
+                eval_kind,
+                standard,
+                int(level),
+                task_id,
+                mode,
+                float(total_score_100),
+                json.dumps(pillars, ensure_ascii=False),
+                feedback_vi,
+                created_at,
+            ),
+        )
+    return {"evaluation_id": eid, "created_at": created_at}
+
+
+def list_ai_evaluations_v2(user_id: str, *, eval_kind: str | None = None, limit: int = 20) -> list[dict[str, Any]]:
+    """List recent Writing/Speaking rubric evaluations for user_id."""
+    safe_limit = max(1, min(50, int(limit)))
+    with get_conn() as conn:
+        if eval_kind:
+            rows = conn.execute(
+                """
+                SELECT id, eval_kind, standard, level, task_id, mode,
+                       total_score_100, pillars_json, feedback_vi, created_at
+                FROM ai_grading_evaluations_v2
+                WHERE user_id = ? AND eval_kind = ?
+                ORDER BY created_at DESC
+                LIMIT ?
+                """,
+                (user_id, eval_kind, safe_limit),
+            ).fetchall()
+        else:
+            rows = conn.execute(
+                """
+                SELECT id, eval_kind, standard, level, task_id, mode,
+                       total_score_100, pillars_json, feedback_vi, created_at
+                FROM ai_grading_evaluations_v2
+                WHERE user_id = ?
+                ORDER BY created_at DESC
+                LIMIT ?
+                """,
+                (user_id, safe_limit),
+            ).fetchall()
+    return [
+        {
+            "evaluation_id": r["id"],
+            "eval_kind": r["eval_kind"],
+            "standard": r["standard"],
+            "level": int(r["level"]),
+            "task_id": r["task_id"],
+            "mode": r["mode"],
+            "total_score_100": float(r["total_score_100"]),
+            "pillars": json.loads(r["pillars_json"]),
+            "feedback_vi": r["feedback_vi"],
+            "created_at": r["created_at"],
+        }
+        for r in rows
+    ]
+
+
 def delete_user_account_atomically(user_id: str) -> str:
-    """Atomically erase all data belonging to user_id across all 10 tables."""
+    """Atomically erase all data belonging to user_id across all 14 tables."""
     deleted_at = utc_now_iso()
     with get_conn() as conn:
+        conn.execute("DELETE FROM ai_grading_evaluations_v2 WHERE user_id = ?", (user_id,))
+        conn.execute("DELETE FROM exam_v2_sessions WHERE user_id = ?", (user_id,))
+        conn.execute("DELETE FROM study_plans_v2 WHERE user_id = ?", (user_id,))
+        conn.execute("DELETE FROM placement_results_v2 WHERE user_id = ?", (user_id,))
         conn.execute("DELETE FROM roleplay_attempts WHERE user_id = ?", (user_id,))
         conn.execute("DELETE FROM learner_profiles WHERE user_id = ?", (user_id,))
         conn.execute("DELETE FROM exam_sessions WHERE user_id = ?", (user_id,))

@@ -25,7 +25,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from src.server import db, roleplay_engine
+from src.server import ai_graders_v2, catalog_v2, db, exam_engine_v2, roleplay_engine
 from src.server.curriculum_data import (
     GRAMMAR_DATA,
     HSK_LEVEL_META,
@@ -47,6 +47,7 @@ from src.server.security import (
 )
 
 APP_VERSION = "1.0.0"
+EXAM_STUDIO_VERSION = "2.0.0"
 SERVICE_NAME = "hsk-master-webapp"
 MAX_BODY_BYTES = 1_048_576  # 1 MB (GOTCHA-04)
 WEB_DIR = Path(__file__).resolve().parent.parent / "web"
@@ -59,7 +60,7 @@ _SECURITY_HEADERS: list[tuple[bytes, bytes]] = [
     (b"x-frame-options", b"DENY"),
     (b"referrer-policy", b"no-referrer"),
     (b"strict-transport-security", b"max-age=31536000; includeSubDomains"),
-    (b"permissions-policy", b"geolocation=(), microphone=(), camera=()"),
+    (b"permissions-policy", b"geolocation=(), microphone=(self), camera=()"),
     (
         b"content-security-policy",
         (
@@ -1211,6 +1212,275 @@ async def roleplay_history(user: CurrentUserDep, limit: str | None = None) -> di
         if not (1 <= parsed_limit <= 50):
             raise APIError(400, "limit must be between 1 and 50", "VALIDATION_ERROR")
     items = db.list_roleplay_attempts(user["id"], limit=parsed_limit)
+    return {"total": len(items), "items": items}
+
+
+# ---------------------------------------------------------------------------
+# HSK Master v2.0 Exam Studio APIs (Dual-Standard HSK 3.0 & 2.0, Levels 1-6)
+# ---------------------------------------------------------------------------
+
+
+@app.get("/api/v2/catalog/stats")
+async def v2_catalog_stats() -> dict[str, Any]:
+    return {"exam_studio_version": EXAM_STUDIO_VERSION, **catalog_v2.get_catalog_stats()}
+
+
+@app.get("/api/v2/catalog/vocab")
+async def v2_catalog_vocab(
+    standard: str = "hsk30",
+    level: str | None = None,
+    q: str = "",
+    page: int = 1,
+    page_size: int = 24,
+) -> dict[str, Any]:
+    parsed_level: int | None = None
+    if level is not None and level != "":
+        try:
+            parsed_level = int(level)
+        except ValueError as exc:
+            raise APIError(400, "level must be an integer 1..6", "VALIDATION_ERROR") from exc
+        if not (1 <= parsed_level <= 6):
+            raise APIError(400, "level must be between 1 and 6", "VALIDATION_ERROR")
+    return catalog_v2.search_catalog_v2(
+        standard=standard,
+        level=parsed_level,
+        query=q,
+        page=page,
+        page_size=page_size,
+    )
+
+
+@app.get("/api/v2/strokes/{char}")
+async def v2_hanzi_strokes(char: str) -> dict[str, Any]:
+    data = catalog_v2.get_hanzi_stroke_data(char)
+    if data is None:
+        raise APIError(404, f"Stroke SVG data not found for character '{char}'", "NOT_FOUND")
+    return data
+
+
+@app.get("/api/v2/blueprints")
+async def v2_exam_blueprints(standard: str = "hsk30") -> dict[str, Any]:
+    std = "hsk20" if standard.strip().lower() == "hsk20" else "hsk30"
+    return {
+        "standard": std,
+        "exam_levels": [catalog_v2.get_exam_blueprint(std, lv) for lv in range(1, 7)],
+        "speaking_levels": [catalog_v2.get_speaking_blueprint(lv) for lv in range(3, 7)],
+    }
+
+
+@app.get("/api/v2/placement/test")
+async def v2_placement_test() -> dict[str, Any]:
+    return catalog_v2.get_placement_test()
+
+
+@app.post("/api/v2/placement/submit")
+async def v2_placement_submit(request: Request, user: CurrentUserDep) -> dict[str, Any]:
+    body = await _parse_json_object(request)
+    raw_answers = body.get("answers")
+    if not isinstance(raw_answers, dict):
+        raise APIError(400, "answers must be an object mapping item_id -> option index", "VALIDATION_ERROR")
+    clean_answers: dict[str, int] = {}
+    for k, v in raw_answers.items():
+        if isinstance(v, int) and not isinstance(v, bool):
+            clean_answers[str(k)] = v
+    result = catalog_v2.evaluate_placement_answers(clean_answers)
+    saved = db.record_placement_result_v2(
+        user_id=user["id"],
+        estimated_level=result["estimated_current_level"],
+        recommended_target_level=result["recommended_target_level"],
+        accuracy_pct=result["accuracy_pct"],
+        weakest_skill=result["weakest_skill"],
+        skill_scores=result["skill_scores"],
+    )
+    return {**result, "saved": saved}
+
+
+@app.get("/api/v2/study-plan")
+async def v2_get_study_plan(user: CurrentUserDep) -> dict[str, Any]:
+    plan = db.get_study_plan_v2(user["id"])
+    latest_placement = db.get_latest_placement_v2(user["id"])
+    if plan is None:
+        base_lvl = latest_placement["estimated_level"] if latest_placement else 0
+        tgt_lvl = latest_placement["recommended_target_level"] if latest_placement else 3
+        weak = latest_placement["weakest_skill"] if latest_placement else "listening"
+        plan = catalog_v2.generate_personalized_study_plan(
+            standard="hsk30",
+            current_level=base_lvl,
+            target_level=tgt_lvl,
+            daily_minutes=45,
+            weak_skill=weak,
+        )
+    return {"plan": plan, "latest_placement": latest_placement}
+
+
+@app.post("/api/v2/study-plan")
+async def v2_save_study_plan(request: Request, user: CurrentUserDep) -> dict[str, Any]:
+    body = await _parse_json_object(request)
+    standard = str(body.get("standard") or "hsk30")
+    try:
+        current_level = int(body.get("current_level", 0))
+        target_level = int(body.get("target_level", 3))
+        daily_minutes = int(body.get("daily_minutes", 45))
+    except (TypeError, ValueError) as exc:
+        raise APIError(400, "current_level, target_level and daily_minutes must be integers", "VALIDATION_ERROR") from exc
+    exam_date = str(body.get("exam_date") or "").strip() or None
+    weak_skill = str(body.get("weak_skill") or "listening").strip()
+    plan = catalog_v2.generate_personalized_study_plan(
+        standard=standard,
+        current_level=current_level,
+        target_level=target_level,
+        exam_date_str=exam_date,
+        daily_minutes=daily_minutes,
+        weak_skill=weak_skill,
+    )
+    saved = db.upsert_study_plan_v2(user["id"], plan)
+    return {"plan": saved}
+
+
+@app.post("/api/v2/exam/generate")
+async def v2_exam_generate(request: Request, user: CurrentUserDep) -> dict[str, Any]:
+    _ = user
+    body = await _parse_json_object(request)
+    standard = str(body.get("standard") or "hsk30")
+    mode = str(body.get("mode") or "sprint").strip().lower()
+    if mode not in ("sprint", "full"):
+        mode = "sprint"
+    try:
+        level = int(body.get("level", 3))
+    except (TypeError, ValueError) as exc:
+        raise APIError(400, "level must be an integer 1..6", "VALIDATION_ERROR") from exc
+    if not (1 <= level <= 6):
+        raise APIError(400, "level must be between 1 and 6", "VALIDATION_ERROR")
+    seed = body.get("seed")
+    parsed_seed = int(seed) if isinstance(seed, int) and not isinstance(seed, bool) else None
+    return exam_engine_v2.generate_dual_standard_exam(standard=standard, level=level, mode=mode, seed=parsed_seed)
+
+
+@app.post("/api/v2/exam/submit")
+async def v2_exam_submit(request: Request, user: CurrentUserDep) -> dict[str, Any]:
+    body = await _parse_json_object(request)
+    standard = str(body.get("standard") or "hsk30")
+    mode = str(body.get("mode") or "sprint").strip().lower()
+    try:
+        level = int(body.get("level", 3))
+    except (TypeError, ValueError) as exc:
+        raise APIError(400, "level must be an integer 1..6", "VALIDATION_ERROR") from exc
+    seed = body.get("seed")
+    parsed_seed = int(seed) if isinstance(seed, int) and not isinstance(seed, bool) else None
+    paper = exam_engine_v2.generate_dual_standard_exam(standard=standard, level=level, mode=mode, seed=parsed_seed)
+
+    raw_obj = body.get("objective_answers") or {}
+    raw_wrt = body.get("writing_responses") or {}
+    if not isinstance(raw_obj, dict) or not isinstance(raw_wrt, dict):
+        raise APIError(400, "objective_answers and writing_responses must be objects", "VALIDATION_ERROR")
+    obj_answers = {str(k): v for k, v in raw_obj.items() if isinstance(v, int) and not isinstance(v, bool)}
+    wrt_responses = {str(k): str(v) for k, v in raw_wrt.items()}
+
+    report = exam_engine_v2.grade_dual_standard_exam(
+        paper=paper,
+        objective_answers=obj_answers,
+        writing_responses=wrt_responses,
+    )
+    saved = db.record_exam_v2_session(user["id"], mode, report)
+    return saved
+
+
+@app.get("/api/v2/exam/history")
+async def v2_exam_history(user: CurrentUserDep, limit: int = 15) -> dict[str, Any]:
+    items = db.list_exam_v2_sessions(user["id"], limit=limit)
+    return {"total": len(items), "items": items}
+
+
+@app.post("/api/v2/writing/grade")
+async def v2_writing_grade(request: Request, user: CurrentUserDep) -> dict[str, Any]:
+    body = await _parse_json_object(request)
+    standard = str(body.get("standard") or "hsk30")
+    try:
+        level = int(body.get("level", 4))
+        min_chars = int(body.get("min_chars", 20))
+    except (TypeError, ValueError) as exc:
+        raise APIError(400, "level and min_chars must be integers", "VALIDATION_ERROR") from exc
+    prompt_zh = sanitize_text(str(body.get("prompt_zh") or "HSK Writing Task"), max_len=500)
+    candidate_text = strip_control_chars(str(body.get("candidate_text") or ""))
+    task_id = sanitize_text(str(body.get("task_id") or "custom"), max_len=64)
+    target_keywords = [str(k) for k in (body.get("target_keywords") or []) if str(k).strip()][:10]
+    use_live_ai = bool(body.get("use_live_ai", True))
+
+    result = ai_graders_v2.grade_writing_cti_rubric(
+        level=level,
+        standard=standard,
+        prompt_zh=prompt_zh,
+        candidate_text=candidate_text,
+        target_keywords=target_keywords,
+        min_chars=max(1, min(600, min_chars)),
+        use_live_ai=use_live_ai,
+    )
+    saved = db.record_ai_evaluation_v2(
+        user_id=user["id"],
+        eval_kind="writing",
+        standard=result["standard"],
+        level=result["level"],
+        task_id=task_id,
+        mode=result["mode"],
+        total_score_100=result["total_score_100"],
+        pillars=result["pillars"],
+        feedback_vi=result.get("han_viet_tip", ""),
+    )
+    return {**result, **saved}
+
+
+@app.get("/api/v2/speaking/tasks")
+async def v2_speaking_tasks(level: int = 3) -> dict[str, Any]:
+    if not (3 <= level <= 6):
+        raise APIError(400, "HSK Speaking level must be between 3 and 6", "VALIDATION_ERROR")
+    return ai_graders_v2.get_speaking_tasks(level)
+
+
+@app.post("/api/v2/speaking/evaluate")
+async def v2_speaking_evaluate(request: Request, user: CurrentUserDep) -> dict[str, Any]:
+    body = await _parse_json_object(request)
+    try:
+        level = int(body.get("level", 3))
+    except (TypeError, ValueError) as exc:
+        raise APIError(400, "level must be an integer 3..6", "VALIDATION_ERROR") from exc
+    task_id = sanitize_text(str(body.get("task_id") or "SPK3-1"), max_len=64)
+    part_type = sanitize_text(str(body.get("part_type") or "listen_repeat"), max_len=40)
+    target_zh = strip_control_chars(str(body.get("target_zh") or ""))[:500]
+    transcript_zh = strip_control_chars(str(body.get("transcript_zh") or ""))[:1200]
+    consent_accepted = bool(body.get("consent_accepted", False))
+    use_live_ai = bool(body.get("use_live_ai", True))
+
+    try:
+        result = ai_graders_v2.evaluate_speaking_attempt(
+            level=level,
+            task_id=task_id,
+            part_type=part_type,
+            target_zh=target_zh,
+            transcript_zh=transcript_zh,
+            consent_accepted=consent_accepted,
+            use_live_ai=use_live_ai,
+        )
+    except ValueError as exc:
+        raise APIError(400, str(exc), "ND13_CONSENT_REQUIRED") from exc
+
+    saved = db.record_ai_evaluation_v2(
+        user_id=user["id"],
+        eval_kind="speaking",
+        standard="hsk30",
+        level=result["level"],
+        task_id=task_id,
+        mode=result["mode"],
+        total_score_100=result["total_score_100"],
+        pillars=result["pillars"],
+        feedback_vi=result["feedback_vi"],
+    )
+    return {**result, **saved}
+
+
+@app.get("/api/v2/evaluations/history")
+async def v2_evaluations_history(user: CurrentUserDep, kind: str | None = None, limit: int = 20) -> dict[str, Any]:
+    clean_kind = kind.strip().lower() if kind and kind.strip().lower() in ("writing", "speaking") else None
+    items = db.list_ai_evaluations_v2(user["id"], eval_kind=clean_kind, limit=limit)
     return {"total": len(items), "items": items}
 
 
