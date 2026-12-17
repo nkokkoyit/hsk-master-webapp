@@ -72,6 +72,12 @@ def run_parity_check(repo_root: Path | None = None) -> dict[str, object]:
         _CLEAR_EL_CALL_RE.findall(frontend_js) if not _CLEAR_EL_DEF_RE.search(frontend_js) else []
     )
 
+    defined_js_funcs = set(re.findall(r"\b(?:async\s+)?function\s+([A-Za-z0-9_]+)\s*\(", frontend_js)) | set(
+        re.findall(r"\b(?:const|let|var)\s+([A-Za-z0-9_]+)\s*=", frontend_js)
+    )
+    wired_handlers = re.findall(r'addEventListener\(\s*["\'][a-z]+["\']\s*,\s*([A-Za-z_][A-Za-z0-9_]*)\s*\)', frontend_js)
+    undefined_event_handlers = sorted({h for h in wired_handlers if h not in defined_js_funcs})
+
     passed = (
         len(missing_in_openapi) == 0
         and len(missing_in_frontend) == 0
@@ -79,6 +85,7 @@ def run_parity_check(repo_root: Path | None = None) -> dict[str, object]:
         and len(xss_sinks) == 0
         and len(inline_event_props) == 0
         and len(undefined_clear_el) == 0
+        and len(undefined_event_handlers) == 0
     )
     return {
         "passed": passed,
@@ -91,6 +98,7 @@ def run_parity_check(repo_root: Path | None = None) -> dict[str, object]:
         "dom_xss_sinks_count": len(xss_sinks),
         "csp_inline_event_props_count": len(inline_event_props),
         "undefined_dom_helpers_count": len(undefined_clear_el),
+        "undefined_event_handlers": undefined_event_handlers,
         "llm_tokens_used": 0,
     }
 

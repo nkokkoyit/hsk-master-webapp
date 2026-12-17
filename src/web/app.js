@@ -2443,7 +2443,7 @@ function wireEvents() {
   // Tab 7: AI Roleplay & Onboarding Profile
   $("btn-goto-roleplay-from-overview").addEventListener("click", () => switchTab("roleplay"));
   $("overview-profile-form").addEventListener("submit", saveOverviewProfile);
-  $("btn-roleplay-demo").addEventListener("click", loginAsDemo);
+  $("btn-roleplay-demo").addEventListener("click", handleDemoLogin);
   $("btn-roleplay-auth").addEventListener("click", () => openAuthModal("login"));
   $("btn-roleplay-next").addEventListener("click", fetchNextRoleplayScenario);
   $("btn-rp-speak").addEventListener("click", () => {
