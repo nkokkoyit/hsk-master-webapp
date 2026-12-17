@@ -2728,6 +2728,22 @@ async function loadRoleplayTab() {
    HSK Master v2.0 Exam Studio Controller (Zero-XSS DOM + All 15 /api/v2/* APIs)
    ========================================================================== */
 
+async function apiFetch(path, options) {
+  const opts = Object.assign({}, options || {});
+  if (typeof opts.body === "string") {
+    try {
+      opts.body = JSON.parse(opts.body);
+    } catch (_e) {
+      // pass as-is if non-JSON
+    }
+  }
+  return apiRequest(path, opts);
+}
+
+async function loginDemoAccount() {
+  return handleDemoLogin();
+}
+
 function v2ClearNode(el) {
   if (!el) return;
   while (el.firstChild) {
@@ -2745,7 +2761,7 @@ function v2Node(tag, className, text) {
 function v2SpeakText(text, pitchOffset) {
   if (!text) return;
   if (typeof window.speechSynthesis === "undefined") {
-    showToast("Trình duyệt không hỗ trợ đọc giọng nói zh-CN.", "info");
+    showToast("Trình duyệt không hỗ trợ đọc giọng nói zh-CN.", false);
     return;
   }
   try {
@@ -2909,7 +2925,7 @@ async function submitV2PlacementTest() {
     if ($("v2-plan-cur")) $("v2-plan-cur").value = String(res.estimated_current_level || 0);
     if ($("v2-plan-tgt")) $("v2-plan-tgt").value = String(res.recommended_target_level || 3);
     if ($("v2-plan-weak") && res.weakest_skill) $("v2-plan-weak").value = res.weakest_skill;
-    showToast("Đã định vị trình độ và đồng bộ gợi ý sang Lộ trình ôn thi!", "success");
+    showToast("Đã định vị trình độ và đồng bộ gợi ý sang Lộ trình ôn thi!", false);
   } catch (err) {
     showToast(err.message || "Lỗi chấm bài định vị.", "error");
   }
@@ -2934,7 +2950,7 @@ async function saveV2StudyPlan(ev) {
       body: JSON.stringify(payload),
     });
     if (res && res.plan) renderV2StudyPlan(res.plan);
-    showToast("Đã lưu lộ trình ôn thi cá nhân hóa!", "success");
+    showToast("Đã lưu lộ trình ôn thi cá nhân hóa!", false);
   } catch (err) {
     showToast(err.message || "Không thể lưu lộ trình.", "error");
   }
@@ -3228,7 +3244,7 @@ function renderV2ExamPaper(paper) {
     playBtn.addEventListener("click", () => {
       const used = state.v2ExamReplayCounts[it.item_id] || 0;
       if (used >= it.max_replays) {
-        showToast(`Đã hết ${it.max_replays} lượt phát Audio chuẩn CTI cho câu này!`, "info");
+        showToast(`Đã hết ${it.max_replays} lượt phát Audio chuẩn CTI cho câu này!`, false);
         return;
       }
       state.v2ExamReplayCounts[it.item_id] = used + 1;
@@ -3328,7 +3344,7 @@ async function submitV2Exam() {
       breakdown.appendChild(v2Node("div", "v2-pillar-item", `Tổng điểm CTI: ${res.total_score}/${res.max_score} (Ngưỡng đỗ: ${res.pass_score})`));
       reportBox.appendChild(breakdown);
     }
-    showToast("Đã chấm xong đề thi chuẩn CTI!", "success");
+    showToast("Đã chấm xong đề thi chuẩn CTI!", false);
     loadV2ExamHistory();
   } catch (err) {
     showToast(err.message || "Lỗi nộp bài thi.", "error");
@@ -3417,7 +3433,7 @@ async function gradeV2Writing() {
         resBox.appendChild(v2Node("div", "v2-info-banner", `Bản viết mẫu nâng band: ${res.band_up_rewrite}`));
       }
     }
-    showToast("Đã chấm bài viết theo 4 trụ cột CTI!", "success");
+    showToast("Đã chấm bài viết theo 4 trụ cột CTI!", false);
     loadV2EvaluationHistory();
   } catch (err) {
     showToast(err.message || "Lỗi chấm tự luận viết.", "error");
@@ -3448,7 +3464,7 @@ async function loadV2SpeakingTasks() {
 function startV2SpeakingMic() {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR) {
-    showToast("Trình duyệt không hỗ trợ Web Speech Recognition; bạn hãy nhập câu trả lời chữ Hán để chấm thử.", "info");
+    showToast("Trình duyệt không hỗ trợ Web Speech Recognition; bạn hãy nhập câu trả lời chữ Hán để chấm thử.", false);
     return;
   }
   const rec = new SR();
@@ -3458,13 +3474,13 @@ function startV2SpeakingMic() {
   rec.onresult = (ev) => {
     const spoken = ev.results?.[0]?.[0]?.transcript || "";
     if ($("v2-spk-transcript")) $("v2-spk-transcript").value = spoken;
-    showToast(`Đã nhận diện: ${spoken}`, "success");
+    showToast(`Đã nhận diện: ${spoken}`, false);
   };
   rec.onerror = () => {
-    showToast("Không nhận được tín hiệu micro — bạn có thể gõ thử câu trả lời chữ Hán.", "info");
+    showToast("Không nhận được tín hiệu micro — bạn có thể gõ thử câu trả lời chữ Hán.", false);
   };
   rec.start();
-  showToast("Đang lắng nghe tiếng Trung (zh-CN)...", "info");
+  showToast("Đang lắng nghe tiếng Trung (zh-CN)...", false);
 }
 
 async function evaluateV2Speaking() {
@@ -3510,7 +3526,7 @@ async function evaluateV2Speaking() {
       resBox.appendChild(v2Node("p", "", res.feedback_vi));
       resBox.appendChild(v2Node("p", "muted-text", `Bảo mật NĐ 13: raw_audio_stored = ${res.raw_audio_stored} · Mode: ${res.mode}`));
     }
-    showToast("Đã chấm điểm HSK Speaking!", "success");
+    showToast("Đã chấm điểm HSK Speaking!", false);
     loadV2EvaluationHistory();
   } catch (err) {
     showToast(err.message || "Lỗi chấm HSK Speaking.", "error");
